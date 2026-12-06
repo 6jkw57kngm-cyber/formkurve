@@ -120,7 +120,7 @@ with sync_playwright() as p:
     for w in (320, 390, 430):
         pg = b.new_page(viewport={'width': w, 'height': 844}); pg.on('pageerror', lambda e: errs.append(str(e))); pg.route('**/*', net)
         pg.goto(URL); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(800)
-        for v in ('heute', 'trends', 'routen', 'daten'):
+        for v in ('heute', 'plan', 'trends', 'routen', 'daten'):
             pg.click(f'.tab[data-v={v}]'); pg.wait_for_timeout(700)
             L = pg.evaluate(LAYOUT)
             check(max(L['gaps']) - min(L['gaps']) <= 1 and abs(L['mid']) <= 1, f'{w}px {v}: Tabs gleich verteilt und zentriert {L["gaps"]}')
@@ -168,6 +168,25 @@ with sync_playwright() as p:
     pg.click('.tab[data-v=heute]'); pg.wait_for_timeout(900)
     check('Schaffhausen' in pg.inner_text('#wx'), 'Wetterkarte nutzt neuen Ort')
     pg.screenshot(path=os.path.join(OUT, '4-heute-wetter.png'), full_page=True)
+    # Trainingsplan
+    pl = pg.evaluate("JSON.parse(localStorage.getItem('fk-plan'))")
+    check(pl and pl['km'] == 9.18 and pl['goal'] == 2400, 'Plan mit Ziel 40:00 auf 9,18 km angelegt')
+    pg.click('.tab[data-v=plan]'); pg.wait_for_timeout(400)
+    nweeks = pg.locator('.wkh').count(); check(12 <= nweeks <= 20, f'Plan hat {nweeks} Wochen')
+    check('Rennen' in pg.evaluate("[...document.querySelectorAll('.wkh')].pop().click(), document.querySelector('#pweeks').innerText"), 'Rennen in der letzten Woche')
+    before = pg.inner_text('#pgoal')
+    pg.fill('#tform input[name=t]', '44:30'); pg.click('#tform .primary'); pg.wait_for_timeout(300)
+    after = pg.inner_text('#pgoal')
+    check("Formtest vom" in after and before != after, 'Formtest aktualisiert Rennpace und Prognose')
+    pg.screenshot(path=os.path.join(OUT, '5-plan.png'), full_page=True)
+    # Tausch bei schlechter Erholung: Heute-Einheit erzwingen
+    pg.evaluate("""()=>{const p=JSON.parse(localStorage.getItem('fk-plan'));const d=new Date();const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      const dow=d.getDay();p.start=(()=>{const x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')})();
+      p.days=[dow,(dow+2)%7];localStorage.setItem('fk-plan',JSON.stringify(p));}""")
+    pg.reload(); pg.wait_for_timeout(800)
+    pt = pg.inner_text('#planToday'); check('Heute im Plan' in pt, f'Heute-Karte zeigt Plan-Einheit')
+    pg.click('#planToday [data-done]'); pg.wait_for_timeout(300)
+    check('Erledigt' in pg.inner_text('#planToday'), 'Einheit als erledigt markierbar')
     check(not errs, f'keine JavaScript-Fehler {errs}')
 srv.shutdown()
 print(f'\n{len(fails)} Fehler' if fails else '\nAlle Tests bestanden. Screenshots in tests/out/')

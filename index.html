@@ -67,6 +67,7 @@ h1{margin:8px 4px 2px;font-size:34px;line-height:1.1;font-weight:700;letter-spac
     <p class="sub" id="today"></p>
     <p class="sample" id="sampleNote" hidden>Beispieldaten. Unter «Daten» importierst du deine eigenen Werte.</p>
     <div class="card ready" id="ready"></div>
+    <div class="card plan" id="planToday"></div>
     <div class="card wx" id="wx"></div>
     <div class="card route" id="route"></div>
     <div class="stats" id="stats"></div>
@@ -86,6 +87,43 @@ h1{margin:8px 4px 2px;font-size:34px;line-height:1.1;font-weight:700;letter-spac
 .axis{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-top:6px}
 .empty{padding:28px 8px;text-align:center;color:var(--ink2)}
 </style>
+<style>
+.pt{margin:0;font-size:22px;font-weight:600;letter-spacing:-.015em;line-height:1.2}
+.adapt{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--fill);font-size:15px}.adapt p{margin:0}
+.pg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.pg span{display:block;font-size:13px;color:var(--ink2)}.pg b{font-size:24px;font-weight:600;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.tform{margin-top:6px}.tin{display:grid;grid-template-columns:1fr .8fr 1.4fr;gap:8px}
+.tin label{display:flex;flex-direction:column;font-size:13px;color:var(--ink2);gap:4px}
+.tin input{min-height:44px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);font:inherit;font-size:16px;padding:0 10px;width:100%}
+.primary{display:block;width:100%;min-height:50px;margin-top:12px;border-radius:12px;background:var(--accent);color:#fff;font-weight:600}
+.primary:active{transform:scale(.98)}
+.wk{margin-bottom:8px}.wkh .meta{flex:none;white-space:nowrap}.wkh{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 16px;border-radius:12px;background:var(--card);text-align:left}
+.wk.cur .wkh{box-shadow:inset 0 0 0 2px var(--ink)}
+.wkh[aria-expanded=true]{border-radius:12px 12px 0 0}
+.wk .group{border-radius:0 0 12px 12px}
+.ses{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 16px 10px 8px}
+.ses+.ses::before{content:"";position:absolute;top:0;left:60px;right:0;height:.5px;background:var(--line)}
+.ses.today{background:light-dark(#f7f7fa,#242426)}.ses.past{opacity:.6}
+.ses .chk{width:44px;height:44px;display:grid;place-items:center}.ses .chk svg{width:24px;height:24px}
+.ses b{display:block;font-weight:600}.sd{display:block;font-size:13px;color:var(--ink2);margin-top:2px}.sx{display:block;font-size:15px;color:var(--ink2)}
+.qdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ink);margin:0 4px 1px 0}
+.ses .meta{padding-top:12px}
+.srch.r{text-align:right;width:auto;flex:1;min-width:0}
+.dayrow{justify-content:space-between;gap:4px;padding:8px 10px}
+.dchip{flex:1;min-height:44px;border-radius:10px;font-size:15px;font-weight:500;background:var(--fill)}
+.dchip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+  <section class="view" id="v-plan" hidden>
+    <h1>Plan</h1>
+    <p class="sub" id="psub"></p>
+    <div class="card" id="pgoal"></div>
+    <p class="sec">Wochen</p>
+    <div id="pweeks"></div>
+    <p class="sec">Plan anpassen</p>
+    <div class="group" id="pcfg"></div>
+    <p class="note" style="margin:12px 16px">Periodisierung: Grundlage, Aufbau, spezifisch (Rennpace), Zuspitzung; jede 4. Woche Erholung. Formtests in Woche 1, zu Beginn des Aufbaus und der spezifischen Phase. Bei Schmerzen pausieren und abklären lassen. Hinweise für dein Training, keine medizinische Beratung.</p>
+  </section>
+
   <section class="view" id="v-trends" hidden>
     <h1>Trends</h1>
     <p class="sub">Schnitt der letzten 7 Tage, verglichen mit den 28 Tagen davor</p>
@@ -263,7 +301,7 @@ code{font:14px ui-monospace,Menlo,monospace;background:var(--fill);padding:1px 5
 </div>
 
 <style>
-.tabs{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;width:min(calc(100% - 40px),400px);transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px;border-radius:999px}
+.tabs{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;width:min(calc(100% - 24px),440px);transform:translateX(-50%);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px;border-radius:999px}
 .lens{position:absolute;top:4px;bottom:4px;left:0;border-radius:999px;background:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.14));pointer-events:none}
 .tab{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;color:light-dark(#3a3a3c,#c7c7cc);font-size:11px;font-weight:600;letter-spacing:.01em;white-space:nowrap}
 .tab svg{width:26px;height:26px}.tab:active svg{transform:scale(.9)}
@@ -272,6 +310,7 @@ code{font:14px ui-monospace,Menlo,monospace;background:var(--fill);padding:1px 5
 <nav class="tabs glass" id="tabs" aria-label="Bereiche">
   <span class="lens" id="lens" aria-hidden="true"></span>
   <button class="tab" data-v="heute" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>Heute</button>
+  <button class="tab" data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4.5c4-2 7 2 14 0v9c-7 2-10-2-14 0"/></svg>Plan</button>
   <button class="tab" data-v="trends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17l5-5.5 4 3.5 8-9"/><path d="M15.5 6h5v5"/></svg>Trends</button>
   <button class="tab" data-v="routen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18h7.3a3.2 3.2 0 0 0 0-6.4h-7a3.2 3.2 0 0 1 0-6.4h7.3"/></svg>Routen</button>
   <button class="tab" data-v="daten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6M4.5 12v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6"/></svg>Daten</button>
@@ -380,6 +419,7 @@ function renderToday() {
       <div class="v">${shown}<small>${M[m].u}</small></div><div class="d">${i < 0 ? 'letzte 7 Tage' : v == null ? 'keine Daten' : when(i)}</div></div>`;
   });
   $('#stats').innerHTML = items.join('');
+  renderPlanToday(r.lvl);
   renderRouteCard(r.lvl);
   const cw = store.get('fk-wx', null), loc = wxLoc();
   if (!loc) renderWx({none:true});
@@ -691,7 +731,7 @@ function homeStart() {
   const done = routes.filter(r => r.dates.length); if (!done.length) return null;
   return [median(done.map(r => r.start[0])), median(done.map(r => r.start[1]))];
 }
-function suggest(s, lvl) {
+function suggest(s, lvl, winOverride) {
   if (lvl === 1) {
     const walks = routes.filter(r => r.sport === 'hike' && estMin(r) <= 45).sort((a, b) => (a.hm / a.km + estMin(a) / 10) - (b.hm / b.km + estMin(b) / 10));
     if (!walks.length) return {none:'Heute keine Route. Ruhe bringt dich weiter. Wenn du raus willst: ein kurzer, ruhiger Spaziergang.'};
@@ -699,7 +739,7 @@ function suggest(s, lvl) {
   }
   const list = routes.filter(r => r.sport === s);
   if (!list.length) return {none:`Noch keine ${SP[s].n}-Routen. Unter «Routen» importierst du GPX-Dateien von Komoot oder Garmin.`};
-  const typ = typical(s), win = lvl === 2 ? SP[s].easy : lvl === 4 ? [typ * 1.2, typ * 1.5] : [typ * .85, typ * 1.15];
+  const typ = typical(s), win = winOverride || (lvl === 2 ? SP[s].easy : lvl === 4 ? [typ * 1.2, typ * 1.5] : [typ * .85, typ * 1.15]);
   const home = homeStart(), now = Date.now();
   const scored = list.map(r => {
     const m = estMin(r), steep = r.hm / r.km;
@@ -761,10 +801,12 @@ let altIdx = 0;
 function renderRouteCard(lvl) {
   const s = cfg.sport || 'run', el = $('#route');
   const head = `<div class="rhead"><h3>Route für heute</h3><div class="seg seg2" id="sportSeg" role="group" aria-label="Sportart">${['run','bike'].map(k => `<button data-s="${k}" aria-pressed="${k === s}">${SP[k].n}</button>`).join('')}</div></div>`;
-  const sg = suggest(s, lvl || 3);
+  const ps = s === 'run' && lvl !== 1 && typeof todaySession === 'function' ? todaySession() : null;
+  const usePlan = ps && ['Lang','Locker','Fahrtspiel','Technik'].includes(ps.type);
+  const sg = suggest(s, lvl || 3, usePlan ? [ps.min * .9, ps.min * 1.1] : null);
   if (sg.none) { el.innerHTML = head + `<p class="muted">${sg.none}</p>`; return; }
   const pick = sg.list[altIdx % sg.list.length], r = pick.r;
-  const why = sg.walk ? 'Heute kein Training. Falls du trotzdem raus willst: ein kurzer, flacher Spaziergang.'
+  const why = usePlan && pick.fits ? `Passt zur Plan-Einheit «${ps.title}».` : sg.walk ? 'Heute kein Training. Falls du trotzdem raus willst: ein kurzer, flacher Spaziergang.'
     : !pick.fits ? 'Keine Route passt genau, das ist die nächstliegende.'
     : lvl === 2 ? 'Kurz und eher flach, passt zu «Locker trainieren».'
     : lvl === 4 ? 'Länger oder mit mehr Höhenmetern, passt zu «Bereit für mehr».'
@@ -965,6 +1007,165 @@ document.addEventListener('click', e => {
   }
 });
 
+/* ---------- Trainingsplan ---------- */
+const DOW = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const PH = {basis:'Grundlage', aufbau:'Aufbau', spez:'Spezifisch', taper:'Zuspitzung'};
+const pf = s => { s = Math.round(s); return `${Math.floor(s / 60)}'${pad(s % 60)}"`; };
+const tf = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? `${h}:${pad(m)}` : `${m}`) + `:${pad(s % 60)}`; };
+const parseT = t => { const p = String(t).trim().replace(/[.,]/g, ':').split(':').map(Number); if (p.some(isNaN) || !p.length) return null; return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 60; };
+const dadd = (k, n) => { const d = new Date(k + 'T12:00'); d.setDate(d.getDate() + n); return key(d); };
+const ddiff = (a, b) => Math.round((Date.parse(b + 'T12:00') - Date.parse(a + 'T12:00')) / 864e5);
+const dlabel = k => { const d = new Date(k + 'T12:00'); return `${DOW[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}.`; };
+function mondayAfter(d) { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() + 1); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return key(x); }
+
+let plan = store.get('fk-plan', null);
+if (!plan) {
+  plan = {name:'Schmerlat-Runde', km:9.18, hm:88, goal:2400, race:'2027-03-27', start:mondayAfter(new Date()), days:[2, 4, 6, 0],
+    ref:{sec:3030, km:9.18, date:'2026-11-28'}, tests:[], done:{}, swaps:[]};
+  store.set('fk-plan', plan);
+}
+const savePlan = () => store.set('fk-plan', plan);
+
+function curPace() {
+  const t = [...plan.tests].sort((a, b) => a.date.localeCompare(b.date)).pop();
+  if (t) return {p:t.sec * Math.pow(plan.km / t.km, 1.06) / plan.km, src:`Formtest vom ${nice(t.date)}`, prov:false, from:t.date};
+  return {p:plan.ref.sec * Math.pow(plan.km / plan.ref.km, 1.06) * .92 / plan.km, src:`geschätzt aus deinem Lauf vom ${nice(plan.ref.date)}, bis zum ersten Formtest`, prov:true, from:key(new Date())};
+}
+function forecast() {
+  const c = curPace(), w = Math.max(0, ddiff(c.from, plan.race) / 7), gain = Math.min(.08, .006 * w);
+  return {now:c.p * plan.km, race:c.p * plan.km * (1 - gain), c};
+}
+function sessions() {
+  const N = Math.max(1, Math.ceil((ddiff(plan.start, plan.race) + 1) / 7));
+  const phase = n => n > N - 2 ? 'taper' : n > N - 6 ? 'spez' : n > N - 11 ? 'aufbau' : 'basis';
+  const pStart = ph => ({taper:N - 1, spez:N - 5, aufbau:N - 10, basis:1})[ph];
+  const tests = new Set([1, N - 10, N - 5].filter(n => n >= 1 && phase(n) !== 'taper'));
+  const days = [...plan.days].sort((a, b) => (a + 6) % 7 - (b + 6) % 7);
+  const roles = {1:['long'], 2:['q1','long'], 3:['q1','q2','long'], 4:['q1','easy','q2','long'], 5:['q1','easy','q2','easy','long'], 6:['easy','q1','easy','q2','easy','long'], 7:['easy','q1','easy','q2','easy','easy','long']}[days.length] || [];
+  const P = curPace().p, G = plan.goal / plan.km, RP = Math.max(G, P * .99), E = `${pf(P * 1.25)}–${pf(P * 1.38)}/km`;
+  const out = [];
+  for (let n = 1; n <= N; n++) {
+    const ph = phase(n), pi = n - Math.max(1, pStart(ph)) + 1, rec = n % 4 === 0 && ph !== 'taper', at = (a, i) => a[Math.min(i, a.length - 1)];
+    days.forEach((d, i) => {
+      const date = dadd(plan.start, 7 * (n - 1) + (d + 6) % 7); if (date > plan.race) return;
+      const role = roles[i]; let s;
+      if (role === 'long') { const m = at({basis:[60,65,70,55,75], aufbau:[75,80,80,60,85], spez:[85,90,65,80], taper:[60,40]}[ph], pi - 1); s = {type:'Lang', title:`Langer Lauf ${m}'`, detail:`Ruhig und gleichmässig, ${E}`, min:m}; }
+      else if (role === 'easy') { const m = rec || ph === 'taper' ? 30 : ph === 'basis' ? 40 : 45; s = {type:'Locker', title:`Locker ${m}'`, detail:`Ganz entspannt, ${E}`, min:m}; }
+      else if (role === 'q1') {
+        if (rec) s = {type:'Locker', title:"Locker 40' mit Steigerungen", detail:`${E}, am Schluss 6×20" zügig steigern`, min:40};
+        else if (ph === 'basis') s = pi % 2 ? {type:'Technik', title:"Locker 45' mit Steigerungen", detail:`${E}, am Schluss 6×20" zügig steigern`, min:45, q:true}
+          : {type:'Hügel', title:'Hügelsprints 8×1\'', detail:"15' einlaufen, 8×1' zügig bergauf, locker zurück, 10' auslaufen", min:45, q:true};
+        else if (ph === 'aufbau') { const r = at([5,6,6,6,7], pi - 1); s = {type:'Intervalle', title:`Intervalle ${r}×1000 m`, detail:`Je 1000 m in ${pf(P * .965)}, 2' Trabpause. 15' ein- und auslaufen`, min:30 + r * 6, q:true}; }
+        else if (ph === 'spez') { const r = at([4,4,4,5], pi - 1); s = {type:'Rennpace', title:`${r}×2 km im Rennpace`, detail:`Je 2 km in ${pf(RP)}/km, 3' Trabpause. 15' ein- und auslaufen`, min:30 + r * 11, q:true}; }
+        else s = n === N ? {type:'Vorbelastung', title:'Vorbelastung 4×400 m', detail:`20' locker, dann 4×400 m in ${pf(P * .95)}/km, 2' Pause`, min:35, q:true}
+          : {type:'Rennpace', title:'3×1000 m im Rennpace', detail:`Je 1000 m in ${pf(RP)}/km, 2' Trabpause, sonst locker`, min:45, q:true};
+      } else if (role === 'q2') {
+        if (tests.has(n)) s = {type:'Formtest', title:`Formtest: ${plan.name}`, detail:"20' einlaufen, dann die Runde gleichmässig so schnell wie möglich. Zeit danach hier eintragen.", min:Math.round(curPace().p * plan.km / 60) + 30, q:true, test:true};
+        else if (rec) s = {type:'Fahrtspiel', title:"Fahrtspiel locker 40'", detail:"Nach Lust einige kurze, zügige Abschnitte, nichts erzwingen", min:40};
+        else if (ph === 'basis') s = {type:'Fahrtspiel', title:"Fahrtspiel 45'", detail:`8×1' zügig (ca. ${pf(P)}/km), dazwischen 1' locker`, min:45, q:true};
+        else if (ph === 'aufbau') { const b = at(["3×8'", "3×10'", "2×15'", "2×15'", "25' am Stück"], pi - 1); s = {type:'Schwelle', title:`Schwelle ${b}`, detail:`${b} in ${pf(P * 1.06)}/km, 2' Trabpause. 15' ein- und auslaufen`, min:60, q:true}; }
+        else if (ph === 'spez') s = at([{type:'Rennpace', title:'2×4 km im Rennpace', detail:`Auf der ${plan.name}: 2×4 km in ${pf(RP)}/km, 4' Trab`, min:60, q:true},
+          {type:'Rennpace', title:'6 km im Rennpace', detail:`6 km in ${pf(RP)}/km, dann 3 km locker`, min:60, q:true},
+          {type:'Fahrtspiel', title:"Fahrtspiel locker 40'", detail:'Erholungswoche, nichts erzwingen', min:40},
+          {type:'Tempo', title:'Tempodauerlauf 7 km', detail:`7 km in ${pf(Math.max(RP, P))}/km`, min:55, q:true}], pi - 1);
+        else s = {type:'Rennpace', title:'3 km im Rennpace', detail:`20' locker, 3 km in ${pf(RP)}/km, 10' auslaufen`, min:45, q:true};
+      }
+      out.push({date, n, ph, rec, q:false, test:false, ...s});
+    });
+  }
+  const ri = out.findIndex(s => s.date === plan.race), race = {date:plan.race, n:N, ph:'taper', type:'Rennen', title:`Rennen: ${plan.name}`, detail:`Ziel ${tf(plan.goal)}, also ${pf(G)}/km. Gut einlaufen, ruhig anlaufen.`, min:Math.round(plan.goal / 60) + 25, q:true};
+  if (ri >= 0) out[ri] = race; else out.push(race);
+  out.sort((a, b) => a.date.localeCompare(b.date));
+  for (const [a, b] of plan.swaps) {
+    const x = out.find(s => s.date === a), y = out.find(s => s.date === b); if (!x || !y) continue;
+    for (const k of ['type','title','detail','min','q','test']) [x[k], y[k]] = [y[k], x[k]];
+  }
+  return out;
+}
+const todaySession = () => sessions().find(s => s.date === key(new Date()));
+
+/* Heute: Plan-Einheit */
+function renderPlanToday(lvl) {
+  const el = $('#planToday'), all = sessions(), t = key(new Date()), s = all.find(x => x.date === t);
+  const next = all.find(x => x.date > t);
+  if (t > plan.race) { el.hidden = true; return; } el.hidden = false;
+  if (!s) { el.innerHTML = `<div class="wxh"><h3>Heute im Plan</h3><span class="per">noch ${Math.max(0, ddiff(t, plan.race))} Tage</span></div><p class="pt">Ruhetag</p>${next ? `<p class="muted">Nächste Einheit: ${dlabel(next.date)}, ${esc(next.title)}.</p>` : ''}`; return; }
+  const done = !!plan.done[s.date];
+  let adapt = '';
+  if (s.q && !done && s.type !== 'Rennen' && lvl && lvl <= 2) {
+    const alt = all.find(x => x.date > t && x.n === s.n && !x.q);
+    adapt = `<div class="adapt"><p>${lvl === 1 ? 'Deine Werte sprechen heute für Erholung.' : 'Deine Werte sprechen heute für locker.'} ${alt ? `Tausche die Einheit mit ${dlabel(alt.date)} (${esc(alt.title)}).` : "Laufe heute höchstens 30' locker."}</p>${alt ? `<button class="txtbtn" data-swap="${s.date}|${alt.date}">Einheiten tauschen</button>` : ''}</div>`;
+  }
+  el.innerHTML = `<div class="wxh"><h3>Heute im Plan</h3><span class="per">Woche ${s.n} · ${PH[s.ph]}</span></div>
+    <p class="pt">${esc(s.title)}</p><p class="muted" style="margin-top:2px">${esc(s.detail)} · ca. ${s.min} Min</p>${adapt}
+    <button class="txtbtn" data-done="${s.date}">${done ? '✓ Erledigt' : 'Als erledigt markieren'}</button>${s.test ? ' <button class="txtbtn" data-goto="plan">Zeit eintragen</button>' : ''}`;
+}
+
+/* Plan-Ansicht */
+let planOpen = null;
+function renderPlan() {
+  const all = sessions(), t = key(new Date()), f = forecast(), G = plan.goal / plan.km;
+  const days = ddiff(t, plan.race), gap = f.race - plan.goal;
+  const status = gap <= 30 ? 'Auf Kurs: Die Prognose liegt im Zielbereich.'
+    : gap <= 120 ? 'Ehrgeizig, aber möglich, wenn das Training gut läuft.'
+    : `Nach heutigem Stand ist das Ziel sehr ehrgeizig. Realistisch wären etwa ${tf(Math.ceil(f.race / 15) * 15)}.`;
+  $('#psub').textContent = `${plan.name} unter ${tf(plan.goal)} · ${new Date(plan.race + 'T12:00').toLocaleDateString('de-CH', {weekday:'short', day:'numeric', month:'long', year:'numeric'})}`;
+  $('#pgoal').innerHTML = `<div class="pg"><div><span>Noch</span><b>${days > 0 ? Math.ceil(days / 7) + ' Wochen' : days === 0 ? 'heute' : 'vorbei'}</b></div><div><span>Zielpace</span><b>${pf(G)}/km</b></div><div><span>Rennpace jetzt</span><b>${pf(f.c.p)}/km</b></div><div><span>Prognose ${nice(plan.race)}</span><b>${tf(f.race)}</b></div></div>
+    <p class="muted">${status}</p><p class="note">Rennpace ${f.c.src.replace(/\.$/, '')}. Die Prognose rechnet mit rund 0,6 % Fortschritt pro Trainingswoche, höchstens 8 %.</p>
+    <form class="tform" id="tform"><p class="lbl">Formtest eintragen</p><div class="tin">
+      <label>Zeit<input name="t" inputmode="numeric" placeholder="44:30" autocomplete="off"></label>
+      <label>km<input name="km" inputmode="decimal" value="${fmt(plan.km, 2)}"></label>
+      <label>Datum<input name="d" type="date" value="${t}"></label></div>
+      <button class="primary" type="submit">Speichern</button><p class="status" id="tstatus"></p></form>
+    ${plan.tests.length ? `<p class="note">Bisherige Tests: ${plan.tests.map(x => `${nice(x.date)} ${tf(x.sec)} (${fmt(x.km, 2)} km)`).join(' · ')}</p>` : ''}`;
+  const weeks = []; all.forEach(s => (weeks[s.n - 1] ||= []).push(s));
+  const curW = (all.find(s => s.date >= t) || all[all.length - 1]).n;
+  if (planOpen == null) planOpen = curW;
+  $('#pweeks').innerHTML = weeks.map((w, i) => {
+    const n = i + 1, mins = w.reduce((p, s) => p + s.min, 0), dn = w.filter(s => plan.done[s.date]).length;
+    return `<div class="wk${n === curW ? ' cur' : ''}"><button class="wkh" data-wk="${n}" aria-expanded="${n === planOpen}"><span><b>Woche ${n}</b> · ${PH[w[0].ph]}${w[0].rec ? ' · Erholung' : ''}</span><span class="meta">${dlabel(w[0].date)} · ${Math.round(mins / 6) / 10} h${dn ? ` · ${dn}/${w.length}` : ''}</span></button>
+      ${n === planOpen ? `<div class="group">${w.map(s => `<div class="ses${s.date === t ? ' today' : ''}${s.date < t && !plan.done[s.date] ? ' past' : ''}">
+        <button class="chk" data-done="${s.date}" aria-pressed="${!!plan.done[s.date]}" aria-label="${esc(s.title)} erledigt">${plan.done[s.date] ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#34c759"/><path d="M7.5 12.4l3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.25" fill="none" stroke="var(--line)" stroke-width="1.5"/></svg>'}</button>
+        <div><span class="sd">${dlabel(s.date)}${s.q ? ' · <i class="qdot"></i>intensiv' : ''}</span><b>${esc(s.title)}</b><span class="sx">${esc(s.detail)}</span></div><span class="meta">${s.min}'</span></div>`).join('')}</div>` : ''}</div>`;
+  }).join('');
+  $('#pcfg').innerHTML = `<label class="row">Name<input class="srch r" name="name" value="${esc(plan.name)}"></label>
+    <label class="row">Zielzeit<input class="srch r" name="goal" value="${tf(plan.goal)}" inputmode="numeric"></label>
+    <label class="row">Renndatum<input class="srch r" name="race" type="date" value="${plan.race}"></label>
+    <label class="row">Distanz km<input class="srch r" name="km" value="${fmt(plan.km, 2)}" inputmode="decimal"></label>
+    <label class="row">Höhenmeter<input class="srch r" name="hm" value="${plan.hm}" inputmode="numeric"></label>
+    <div class="row dayrow" role="group" aria-label="Lauftage">${[1,2,3,4,5,6,0].map(d => `<button type="button" class="dchip" data-dow="${d}" aria-pressed="${plan.days.includes(d)}">${DOW[d]}</button>`).join('')}</div>`;
+}
+$('#pcfg').addEventListener('change', e => {
+  const f = e.target, v = f.value; if (!f.name) return;
+  if (f.name === 'goal') { const s = parseT(v); if (s && s > 300) plan.goal = s; }
+  else if (f.name === 'race') { if (/^\d{4}-\d\d-\d\d$/.test(v) && v > key(new Date())) plan.race = v; }
+  else if (f.name === 'km') { const k = parseFloat(v.replace(',', '.')); if (k > 1 && k < 100) plan.km = k; }
+  else if (f.name === 'hm') { const k = parseInt(v); if (k >= 0) plan.hm = k; }
+  else if (f.name === 'name') plan.name = v.trim().slice(0, 40) || plan.name;
+  savePlan(); renderPlan();
+});
+$('#pcfg').addEventListener('click', e => {
+  const b = e.target.closest('[data-dow]'); if (!b) return;
+  const d = +b.dataset.dow, on = plan.days.includes(d);
+  if (on && plan.days.length <= 2) return;
+  plan.days = on ? plan.days.filter(x => x !== d) : [...plan.days, d]; plan.swaps = []; savePlan(); renderPlan();
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'tform') return; e.preventDefault();
+  const fd = new FormData(e.target), sec = parseT(fd.get('t')), km = parseFloat(String(fd.get('km')).replace(',', '.')), d = String(fd.get('d'));
+  if (!sec || !(km > 1) || !/^\d{4}-\d\d-\d\d$/.test(d)) { $('#tstatus').textContent = 'Bitte Zeit (z. B. 44:30), Distanz und Datum angeben.'; return; }
+  plan.tests.push({date:d, sec, km}); const ts = sessions().find(s => s.date === d && s.test); if (ts) plan.done[d] = true;
+  savePlan(); renderPlan(); $('#tstatus').textContent = `Gespeichert. Paces und Prognose sind neu berechnet.`;
+});
+document.addEventListener('click', e => {
+  const d = e.target.closest('[data-done]');
+  if (d) { const k = d.dataset.done; if (plan.done[k]) delete plan.done[k]; else plan.done[k] = true; savePlan(); renderAll(); return; }
+  const sw = e.target.closest('[data-swap]');
+  if (sw) { plan.swaps.push(sw.dataset.swap.split('|')); savePlan(); renderAll(); return; }
+  const wk = e.target.closest('[data-wk]');
+  if (wk) { planOpen = planOpen === +wk.dataset.wk ? 0 : +wk.dataset.wk; renderPlan(); }
+});
+
 /* ---------- Navigation mit Glaslinse ---------- */
 const lens = $('#lens'), LN = {x:0, v:0, t:0, raf:0, last:0};
 function lensFrame(ts) {
@@ -992,7 +1193,7 @@ function show(v, instant) {
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b && b.dataset.v !== view) show(b.dataset.v); });
 new ResizeObserver(() => moveLens(true)).observe($('#tabs'));
 
-function renderAll() { clearMaps(); if (view === 'heute') renderToday(); else if (view === 'trends') renderTrends(); else if (view === 'routen') renderRoutes(); else renderData(); }
+function renderAll() { clearMaps(); if (view === 'heute') renderToday(); else if (view === 'trends') renderTrends(); else if (view === 'routen') renderRoutes(); else if (view === 'plan') renderPlan(); else renderData(); }
 show('heute', true);
 }
 </script>

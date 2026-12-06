@@ -7,8 +7,11 @@
 - [x] Routenbibliothek aus GPX (Komoot, Garmin, Apple Watch), Tagesroute, swisstopo-Karte
 - [x] Offline-fähig (Service Worker), installierbar
 - [x] Tageswetter (Open-Meteo, Modell MeteoSchweiz ICON-CH): Stundenverlauf, bestes Trainingsfenster, Wetterhinweise in der Tagesroute
+- [x] Trainingsplan (Ziel Schmerlat-Runde unter 40:00 am 27.3.2027): 16 Wochen, Formtests, Prognose, Tausch bei schlechter Erholung
 
 ## Als Nächstes
+- [ ] Erledigte Einheiten automatisch aus importierten Trainings erkennen
+- [ ] Plan als Word/PDF exportieren
 - [ ] Pilot auf dem iPhone: erster echter Import, zwei Wochen Nutzung, Beobachtungen sammeln
 - [ ] Empfehlungsregeln anhand der Beobachtungen justieren
 - [ ] Routen: Routentyp (Rundkurs/Strecke) erkennen, Lieblingsrouten markieren
