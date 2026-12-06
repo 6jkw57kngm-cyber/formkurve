@@ -1,0 +1,9 @@
+tests/node_modules/
+tests/package*.json
+tests/out/
+tests/fixtures/*.zip
+tests/fixtures/*.gpx
+tests/fixtures/*.txt
+tests/fixtures/*.png
+__pycache__/
+.DS_Store

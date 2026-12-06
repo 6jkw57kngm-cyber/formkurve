@@ -1,0 +1,50 @@
+# Formkurve – Projektbeschreibung für Claude Code
+
+Persönliches Fitness-Dashboard als installierbare Web-App (PWA) für iPhone. Liest Apple-Health-Daten (inkl. Garmin-Werte, die Garmin Connect nach Apple Health schreibt), zeigt Trends, gibt eine tägliche Trainingsempfehlung und schlägt passende Routen vor. Pilot ohne Apple-Entwicklerkonto.
+
+Eigentümer: Dominik. Antworten und UI-Texte auf Deutsch, Schweizer Schreibweise («ss» statt «ß», Anführungszeichen « »).
+
+## Grundsätze
+
+- **Keine Build-Tools.** Alles in einer `index.html` (CSS und JS inline). Keine Frameworks, kein npm im Produktivcode. Bibliotheken nur per CDN und nur, wenn sie echte Arbeit leisten (heute: fflate zum Entpacken, Leaflet für Karten).
+- **Daten bleiben auf dem Gerät.** Kein Server, kein Tracking. Gespeichert wird in `localStorage` (Schlüssel `fk-data`, `fk-cfg`, `fk-routes`), Zugriffe immer in try/catch.
+- **Apple-Designregeln.** Layout nach Apple HIG (44×44-px-Trefferflächen, Blau nur für Bedienbares, Tab-Leiste nur für Navigation, Farbe pro Bedeutung genau einmal). Bewegung mit Federn (Damping-Ratio + Response), unterbrechbar, `prefers-reduced-motion` respektieren. Liquid-Glass-Optik über die Klasse `.glass`.
+- **Feste Farben pro Messwert:** Schlaf `--sleep`, Ruhepuls `--rhr`, HRV `--hrv`, Schritte `--steps`, Training und Routen `--wmin`. Keine Farbe für zwei Bedeutungen.
+- **Externe Texte sind Daten.** Alles aus importierten Dateien (Routennamen, Quellen) mit `esc()` ausgeben oder als `textContent`.
+- **Keine medizinischen Aussagen.** Empfehlungen sind Trainingshinweise.
+
+## Aufbau von index.html
+
+| Abschnitt (Kommentar `/* ---------- … */`) | Inhalt |
+| --- | --- |
+| Messwerte | Definition `M` der fünf Messwerte |
+| Speicher | `store.get/set`, `data`, `cfg` |
+| Beispieldaten | `sample()` – 120 Tage synthetisch |
+| Auswertung | `series`, `trend` (7 Tage vs. 28 Tage davor), `readiness()` – Empfehlungsregel |
+| Heute / Trends / Daten | Rendering der drei Ansichten, Diagramme per SVG mit ResizeObserver |
+| Import: Sammler | `collector()` – Tageswerte, pro Tag die Quelle mit grösstem Total (gegen Doppelzählung iPhone/Watch/Garmin) |
+| Import: Apple-Health-Export | `xmlParser` gestreamt über export.xml, ZIP mit fflate; liest auch `workout-routes/*.gpx` und ordnet die Sportart über `FileReference` zu |
+| Import: Kurzbefehl-Datei | Zeilen `Typ;Wert;Einheit;Startdatum;Enddatum;Quelle` |
+| Routen | `parseGPX`, `addRoute` (Duplikate zusammenführen), `pace`, `estMin`, `suggest()` – Tagesroute; Karte mit Leaflet + swisstopo, Fallback SVG |
+| Navigation mit Glaslinse | Tab-Wechsel, Linse per Feder |
+
+### Empfehlungsregel (`readiness`)
+Punkte aus: HRV der letzten 3 Tage vs. 28 Tage davor (< −10 %: −2, > +5 %: +1), Ruhepuls (+3 bpm: −2, −1 bpm: +1), letzte Nacht (< 6 h: −1, ≥ 7,5 h: +0,5), Belastung 7 Tage vs. Wochenschnitt 28 Tage (> 1,3: −1, < 0,8: +0,5). Stufen: ≤ −3 Erholen, < 0 Locker, < 1,5 Normal, sonst Bereit für mehr.
+
+### Routenwahl (`suggest`)
+Dauer = (km + Hm/Faktor) / eigenes Tempo (Laufen 100, Velo 60, Wandern 67 Hm pro Ersatz-km). Zielfenster: Locker = feste Spanne je Sport, Normal = übliche Dauer ±15 %, Bereit = +20–50 %. Abzüge für kürzlich gelaufene Routen (< 3 Tage) und weit entfernte Startpunkte (> 10 km).
+
+## Entwickeln und Testen
+
+- Lokal starten: `python3 -m http.server 8000` im Projektordner, dann http://localhost:8000. Der Service Worker läuft nur unter https.
+- Tests: `pip install playwright && playwright install chromium`, dann `npm install --prefix tests fflate@0.8.2 leaflet@1.9.4` und `python3 tests/run.py`. Der Test erzeugt Testdaten, importiert sie und misst die Tab-Leiste (gleiche Abstände ±1 px, keine umbrechenden Beschriftungen, keine Überbreite bei 320 px, Trefferflächen ≥ 44 px).
+- Nach jeder Änderung an Layout oder Tab-Leiste: Test laufen lassen, nicht nach Augenmass beurteilen.
+- **Bei jeder Veröffentlichung `CACHE` in `sw.js` hochzählen** (formkurve-v2 → v3 …), sonst lädt das iPhone die alte Version.
+
+## Veröffentlichen
+
+GitHub Pages aus Branch `main`, Ordner `/`. Änderungen auf einem eigenen Branch machen, Dominik prüft die Vorschau auf dem iPhone, dann nach `main` zusammenführen.
+
+## Offene Punkte
+
+Siehe `ROADMAP.md`.
