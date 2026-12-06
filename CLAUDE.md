@@ -7,7 +7,7 @@ Eigentümer: Dominik. Antworten und UI-Texte auf Deutsch, Schweizer Schreibweise
 ## Grundsätze
 
 - **Keine Build-Tools.** Alles in einer `index.html` (CSS und JS inline). Keine Frameworks, kein npm im Produktivcode. Bibliotheken nur per CDN und nur, wenn sie echte Arbeit leisten (heute: fflate zum Entpacken, Leaflet für Karten).
-- **Daten bleiben auf dem Gerät.** Kein Server, kein Tracking. Gespeichert wird in `localStorage` (Schlüssel `fk-data`, `fk-cfg`, `fk-routes`), Zugriffe immer in try/catch.
+- **Daten bleiben auf dem Gerät.** Kein Server, kein Tracking. Gespeichert wird in `localStorage` (Schlüssel `fk-data`, `fk-cfg`, `fk-routes`, `fk-wx`), Zugriffe immer in try/catch. Einzige Ausnahme: Für das Wetter gehen die Koordinaten des Wetter-Orts (3 Nachkommastellen) an Open-Meteo, nie Gesundheitsdaten.
 - **Apple-Designregeln.** Layout nach Apple HIG (44×44-px-Trefferflächen, Blau nur für Bedienbares, Tab-Leiste nur für Navigation, Farbe pro Bedeutung genau einmal). Bewegung mit Federn (Damping-Ratio + Response), unterbrechbar, `prefers-reduced-motion` respektieren. Liquid-Glass-Optik über die Klasse `.glass`.
 - **Feste Farben pro Messwert:** Schlaf `--sleep`, Ruhepuls `--rhr`, HRV `--hrv`, Schritte `--steps`, Training und Routen `--wmin`. Keine Farbe für zwei Bedeutungen.
 - **Externe Texte sind Daten.** Alles aus importierten Dateien (Routennamen, Quellen) mit `esc()` ausgeben oder als `textContent`.
@@ -26,6 +26,7 @@ Eigentümer: Dominik. Antworten und UI-Texte auf Deutsch, Schweizer Schreibweise
 | Import: Apple-Health-Export | `xmlParser` gestreamt über export.xml, ZIP mit fflate; liest auch `workout-routes/*.gpx` und ordnet die Sportart über `FileReference` zu |
 | Import: Kurzbefehl-Datei | Zeilen `Typ;Wert;Einheit;Startdatum;Enddatum;Quelle` |
 | Routen | `parseGPX`, `addRoute` (Duplikate zusammenführen), `pace`, `estMin`, `suggest()` – Tagesroute; Karte mit Leaflet + swisstopo, Fallback SVG |
+| Wetter | Open-Meteo `/v1/forecast` mit `models=meteoswiss_icon_seamless` (Fallback ohne Modell), 30 Min Cache in `fk-wx`; `wxAnalyse` – bestes 2-h-Fenster bis Sonnenuntergang/21 Uhr, Hinweise (Glätte, Regen, Böen, Hitze, Kälte, Gewitter); Ort: `cfg.loc` (Suche über Open-Meteo-Geocoding oder Standort), sonst Startort der Routen. Quellenangabe «Open-Meteo (CC BY 4.0)» ist Pflicht |
 | Navigation mit Glaslinse | Tab-Wechsel, Linse per Feder |
 
 ### Empfehlungsregel (`readiness`)
@@ -43,7 +44,7 @@ Dauer = (km + Hm/Faktor) / eigenes Tempo (Laufen 100, Velo 60, Wandern 67 Hm pro
 
 ## Veröffentlichen
 
-GitHub Pages aus Branch `main`, Ordner `/`. Änderungen auf einem eigenen Branch machen, Dominik prüft die Vorschau auf dem iPhone, dann nach `main` zusammenführen.
+GitHub Pages aus Branch `main`, Ordner `/`. Während des Piloten: Änderungen nach bestandenem Test direkt auf `main` (GitHub Pages zeigt nur `main`). Sobald die App im Alltag läuft: eigener Branch, Dominik prüft, dann zusammenführen.
 
 ## Offene Punkte
 

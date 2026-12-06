@@ -67,6 +67,7 @@ h1{margin:8px 4px 2px;font-size:34px;line-height:1.1;font-weight:700;letter-spac
     <p class="sub" id="today"></p>
     <p class="sample" id="sampleNote" hidden>Beispieldaten. Unter «Daten» importierst du deine eigenen Werte.</p>
     <div class="card ready" id="ready"></div>
+    <div class="card wx" id="wx"></div>
     <div class="card route" id="route"></div>
     <div class="stats" id="stats"></div>
   </section>
@@ -95,6 +96,22 @@ h1{margin:8px 4px 2px;font-size:34px;line-height:1.1;font-weight:700;letter-spac
   </section>
 
 <style>
+.wxh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
+.wxh h3{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.wxh .per{font-size:13px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wxnow{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:10px}
+.wxt{font-size:48px;font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.wxd{display:flex;flex-direction:column;font-size:15px;color:var(--ink2);line-height:1.35}.wxd b{color:var(--ink);font-weight:600}
+.hours{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;margin:14px -16px 0;padding:0 16px 4px;scrollbar-width:none}
+.hours::-webkit-scrollbar{display:none}
+.hr{flex:none;width:52px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.hr b{color:var(--ink);font-size:15px;font-weight:600}
+.pp{display:block;position:relative;width:6px;height:26px;border-radius:3px;background:var(--fill);margin-top:4px;overflow:hidden}
+.pp i{position:absolute;left:0;right:0;bottom:0;background:#5e9fd8;border-radius:3px}
+.wxwin{display:flex;flex-direction:column;margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--fill);font-size:13px;color:var(--ink2)}
+.wxwin b{font-size:17px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.tips{margin:12px 0 0;padding:0;list-style:none;font-size:15px}.tips li{padding:8px 0;border-top:.5px solid var(--line)}
+.srch{width:100%;min-height:44px;border:0;background:none;color:var(--ink);font:inherit;font-size:17px;outline:none}
 .route .rhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 12px;margin-bottom:12px}
 .route h3{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
 .seg2{grid-template-columns:repeat(2,minmax(0,1fr));margin:0;width:156px;flex:none}
@@ -193,6 +210,9 @@ code{font:14px ui-monospace,Menlo,monospace;background:var(--fill);padding:1px 5
     <input class="file" type="file" id="fShortcut" accept=".txt,.csv,text/plain" multiple>
     <div class="prog" id="prog" hidden><i id="progBar"></i></div>
     <p class="status" id="status" aria-live="polite"></p>
+
+    <p class="sec">Wetter</p>
+    <div class="group" id="wxcfg"></div>
 
     <p class="sec">Dashboard anpassen</p>
     <div class="group" id="cfg"></div>
@@ -361,6 +381,11 @@ function renderToday() {
   });
   $('#stats').innerHTML = items.join('');
   renderRouteCard(r.lvl);
+  const cw = store.get('fk-wx', null), loc = wxLoc();
+  if (!loc) renderWx({none:true});
+  else if (cw && cw.lat === loc.lat && cw.lon === loc.lon) renderWx(cw);
+  else $('#wx').innerHTML = '<div class="wxh"><h3>Wetter</h3></div><p class="muted">Wetter wird geladen …</p>';
+  refreshWx();
 }
 
 /* ---------- Trends ---------- */
@@ -407,6 +432,7 @@ $('#range').addEventListener('click', e => { const b = e.target.closest('button'
 const up = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
 const dn = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 function renderData() {
+  renderWxCfg();
   const ks = Object.keys(data.days).sort();
   $('#datastate').textContent = ks.length ? `${data.sample ? 'Beispieldaten' : 'Eigene Daten'} · ${ks.length} Tage, ${nice(ks[0])} bis ${nice(ks[ks.length - 1])}` : 'Noch keine Daten';
   $('#cfg').innerHTML = cfg.order.map((m, i) => `<div class="row"><span class="dot" style="background:${M[m].c}"></span><span class="grow">${M[m].n}</span>
@@ -749,6 +775,7 @@ function renderRouteCard(lvl) {
     ${profile(r)}
     <p class="muted">${why} ${r.dates.length ? `${r.dates.length}× ${SP[r.sport].v}, zuletzt ${niceISO(r.dates[r.dates.length - 1])}.` : 'Geplante Tour, noch nie absolviert.'}</p>
     ${sg.list.length > 1 ? '<button class="txtbtn" id="altRoute">Andere Route vorschlagen</button>' : ''}
+    <p class="muted" id="wxHint"></p>
     ${r.sample ? '<p class="note">Beispielroute.</p>' : ''}`;
   drawMap($('#mapToday'), r);
 }
@@ -799,6 +826,143 @@ $('#fGpx').addEventListener('change', async e => {
   saveRoutes();
   rstatus([n && `${n} ${n === 1 ? 'Route' : 'Routen'} importiert`, dup && `${dup} bereits vorhanden, zusammengeführt`, bad && `${bad} ${bad === 1 ? 'Datei' : 'Dateien'} ohne GPS-Track`].filter(Boolean).join(' · ') + '.');
   renderAll();
+});
+
+/* ---------- Wetter (Open-Meteo, Modell MeteoSchweiz ICON-CH) ---------- */
+const WMO = {0:['Klar','sun'],1:['Überwiegend sonnig','sun'],2:['Teilweise bewölkt','part'],3:['Bedeckt','cloud'],45:['Nebel','fog'],48:['Raureifnebel','fog'],
+  51:['Leichter Nieselregen','rain'],53:['Nieselregen','rain'],55:['Starker Nieselregen','rain'],56:['Gefrierender Nieselregen','ice'],57:['Gefrierender Nieselregen','ice'],
+  61:['Leichter Regen','rain'],63:['Regen','rain'],65:['Starker Regen','rain'],66:['Gefrierender Regen','ice'],67:['Gefrierender Regen','ice'],
+  71:['Leichter Schneefall','snow'],73:['Schneefall','snow'],75:['Starker Schneefall','snow'],77:['Schneegriesel','snow'],
+  80:['Regenschauer','rain'],81:['Regenschauer','rain'],82:['Heftige Regenschauer','rain'],85:['Schneeschauer','snow'],86:['Starke Schneeschauer','snow'],
+  95:['Gewitter','storm'],96:['Gewitter mit Hagel','storm'],99:['Gewitter mit Hagel','storm']};
+const wdesc = c => (WMO[c] || ['–', 'cloud']);
+function wicon(code, day = true, size = 48) {
+  const k = wdesc(code)[1];
+  const sun = `<g fill="#ffcc00"><circle cx="20" cy="20" r="8"/><g stroke="#ffcc00" stroke-width="2.5" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a => { const r = a * Math.PI / 180; return `<line x1="${(20 + Math.cos(r) * 12).toFixed(1)}" y1="${(20 + Math.sin(r) * 12).toFixed(1)}" x2="${(20 + Math.cos(r) * 15.5).toFixed(1)}" y2="${(20 + Math.sin(r) * 15.5).toFixed(1)}"/>`; }).join('')}</g></g>`;
+  const moon = '<path d="M24 6a12 12 0 1 0 10 18A10 10 0 0 1 24 6z" fill="light-dark(#8e8e93,#d1d1d6)"/>';
+  const cloud = (dx = 0, dy = 0) => `<path transform="translate(${dx} ${dy})" d="M14 38h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 9 9 0 0 0-1 18z" fill="light-dark(#c7c7cc,#8e8e93)"/>`;
+  const drops = (c) => `<g stroke="${c}" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="42" x2="16" y2="47"/><line x1="26" y1="42" x2="24" y2="47"/><line x1="34" y1="42" x2="32" y2="47"/></g>`;
+  const body = k === 'sun' ? (day ? `<g transform="translate(4 4)">${sun}</g>` : `<g transform="translate(2 2)">${moon}</g>`)
+    : k === 'part' ? (day ? `<g transform="translate(-2 -4) scale(.9)">${sun}</g>` : `<g transform="translate(-4 -4) scale(.85)">${moon}</g>`) + cloud(2, 2)
+    : k === 'cloud' ? cloud(0, -2)
+    : k === 'fog' ? cloud(0, -6) + '<g stroke="light-dark(#aeaeb2,#8e8e93)" stroke-width="2.5" stroke-linecap="round"><line x1="10" y1="40" x2="38" y2="40"/><line x1="14" y1="46" x2="34" y2="46"/></g>'
+    : k === 'rain' ? cloud(0, -6) + drops('#5e9fd8')
+    : k === 'ice' ? cloud(0, -6) + drops('#9fc6e8')
+    : k === 'snow' ? cloud(0, -6) + '<g fill="#9fb9d6"><circle cx="17" cy="44" r="2.2"/><circle cx="25" cy="46" r="2.2"/><circle cx="33" cy="44" r="2.2"/></g>'
+    : cloud(0, -6) + '<path d="M26 32l-6 9h5l-3 8 8-11h-5l3-6z" fill="#ffcc00"/>';
+  return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true">${body}</svg>`;
+}
+function wxLoc() {
+  if (cfg.loc) return cfg.loc;
+  const h = homeStart(); return h ? {name:'Startort deiner Routen', lat:+h[0].toFixed(3), lon:+h[1].toFixed(3), auto:true} : null;
+}
+async function fetchWx(loc) {
+  const q = `latitude=${loc.lat}&longitude=${loc.lon}&timezone=auto&forecast_days=2&wind_speed_unit=kmh`
+    + '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,is_day'
+    + '&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_gusts_10m,is_day'
+    + '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset';
+  for (const model of ['&models=meteoswiss_icon_seamless', '']) {   // ausserhalb des MeteoSchweiz-Gebiets: Standardmodell
+    try {
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q + model); if (!r.ok) continue;
+      const d = await r.json(); if (d.current && d.current.temperature_2m != null && d.hourly) return {d, model:model ? 'MeteoSchweiz ICON-CH' : 'Open-Meteo'};
+    } catch {}
+  }
+  throw new Error('offline');
+}
+let wxBusy = false;
+async function loadWx(force) {
+  const loc = wxLoc(); if (!loc) return {none:true};
+  const c = store.get('fk-wx', null);
+  const fresh = c && c.lat === loc.lat && c.lon === loc.lon && Date.now() - c.t < 30 * 60e3;
+  if (fresh && !force) return c;
+  if (wxBusy) return c && c.lat === loc.lat ? c : null;
+  wxBusy = true;
+  try { const {d, model} = await fetchWx(loc); const n = {t:Date.now(), lat:loc.lat, lon:loc.lon, d, model}; store.set('fk-wx', n); return n; }
+  catch { return c && c.lat === loc.lat && c.lon === loc.lon ? {...c, stale:true} : {error:true}; }
+  finally { wxBusy = false; }
+}
+function wxAnalyse(w) {
+  const h = w.d.hourly, now = new Date(), nowKey = `${key(now)}T${pad(now.getHours())}:00`;
+  let i0 = h.time.findIndex(t => t >= nowKey); if (i0 < 0) i0 = 0;
+  const sunset = (w.d.daily.sunset[0] || '').slice(0, 16), lastKey = sunset && sunset < `${key(now)}T21:00` ? sunset : `${key(now)}T21:00`;
+  let best = null;
+  for (let i = i0 + 1; i + 1 < h.time.length && h.time[i + 1] < lastKey; i++) {
+    const sc = j => (h.precipitation_probability[j] ?? 0) + Math.abs((h.apparent_temperature[j] ?? 12) - 12) * 1.2 + ((h.wind_gusts_10m[j] ?? 0) > 45 ? 25 : 0) + (wdesc(h.weather_code[j])[1] === 'ice' ? 60 : 0);
+    const s = sc(i) + sc(i + 1);
+    if (!best || s < best.s) best = {s, i};
+  }
+  const nx = [0, 1, 2].map(k => i0 + k).filter(j => j < h.time.length);
+  const max = (a, js) => Math.max(...js.map(j => a[j] ?? -99));
+  const tips = [], c = w.d.current;
+  if (nx.some(j => wdesc(h.weather_code[j])[1] === 'ice') || (c.temperature_2m <= 1 && max(h.precipitation_probability, nx) >= 40)) tips.push('Glättegefahr: Vorsicht auf Brücken, im Wald und auf dem Velo.');
+  if (max(h.precipitation_probability, nx) >= 60) tips.push('Regen in den nächsten Stunden wahrscheinlich: Regenjacke oder das beste Zeitfenster nutzen.');
+  if (Math.max(c.wind_gusts_10m ?? 0, max(h.wind_gusts_10m, nx)) >= 50) tips.push('Starke Böen: windgeschützte Route wählen.');
+  if (c.apparent_temperature >= 28) tips.push('Hitze: früh oder spät trainieren und genug trinken.');
+  if (c.apparent_temperature <= -5) tips.push('Kälte: in Schichten anziehen, Mütze und Handschuhe.');
+  if (nx.some(j => wdesc(h.weather_code[j])[1] === 'storm')) tips.push('Gewitter möglich: nicht auf exponierten Strecken trainieren.');
+  return {i0, best, tips};
+}
+function renderWx(w) {
+  const el = $('#wx'); if (!el) return;
+  const loc = wxLoc();
+  if (!w || w.none) { el.innerHTML = `<div class="wxh"><h3>Wetter</h3></div><p class="muted">Lege unter «Daten» einen Ort fest, dann zeigt Formkurve hier das Tageswetter.</p><button class="txtbtn" data-goto="daten">Ort festlegen</button>`; return; }
+  if (w.error) { el.innerHTML = `<div class="wxh"><h3>Wetter</h3><span class="per">${esc(loc.name)}</span></div><p class="muted">Wetter gerade nicht erreichbar. Prüfe die Internetverbindung.</p><button class="txtbtn" id="wxRetry">Erneut laden</button>`; return; }
+  const d = w.d, c = d.current, h = d.hourly, a = wxAnalyse(w), [txt] = wdesc(c.weather_code);
+  const hrs = Array.from({length:12}, (_, k) => a.i0 + k).filter(j => j < h.time.length);
+  const t = Date.parse(w.t) || w.t, stand = new Date(t).toLocaleTimeString('de-CH', {hour:'2-digit', minute:'2-digit'});
+  const win = a.best ? `${+h.time[a.best.i].slice(11, 13)}–${+h.time[a.best.i].slice(11, 13) + 2} Uhr · ${fmt(h.temperature_2m[a.best.i])}° · ${fmt(Math.max(h.precipitation_probability[a.best.i] ?? 0, h.precipitation_probability[a.best.i + 1] ?? 0))} % Regen` : null;
+  el.innerHTML = `<div class="wxh"><h3>Wetter</h3><span class="per">${esc(loc.name)}</span></div>
+    <div class="wxnow">${wicon(c.weather_code, c.is_day, 60)}<div class="wxt">${fmt(c.temperature_2m)}°</div>
+      <div class="wxd"><b>${txt}</b><span>gefühlt ${fmt(c.apparent_temperature)}° · Wind ${fmt(c.wind_speed_10m)} km/h</span><span>${fmt(d.daily.temperature_2m_min[0])}° bis ${fmt(d.daily.temperature_2m_max[0])}° · Regen ${fmt(d.daily.precipitation_probability_max[0] ?? 0)} %</span></div></div>
+    <div class="hours" aria-label="Nächste Stunden">${hrs.map(j => `<div class="hr"><span>${j === a.i0 ? 'Jetzt' : +h.time[j].slice(11, 13) + ' Uhr'}</span>${wicon(h.weather_code[j], h.is_day[j], 28)}<b>${fmt(h.temperature_2m[j])}°</b><i class="pp"><i style="height:${h.precipitation_probability[j] ?? 0}%"></i></i><small>${fmt(h.precipitation_probability[j] ?? 0)} %</small></div>`).join('')}</div>
+    ${win ? `<p class="wxwin"><span>Bestes Zeitfenster heute</span><b>${win}</b></p>` : '<p class="muted">Heute kein Zeitfenster mit Tageslicht mehr.</p>'}
+    ${a.tips.length ? `<ul class="tips">${a.tips.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+    <p class="note">Wetterdaten: Open-Meteo (CC BY 4.0), Modell ${esc(w.model || 'Open-Meteo')}. Stand ${stand}${w.stale ? ', offline' : ''}.</p>`;
+  const hint = $('#wxHint'); if (hint) hint.textContent = a.tips[0] || (win && view === 'heute' ? `Wetter: bestes Zeitfenster ${win}.` : '');
+}
+async function refreshWx(force) {
+  const w = await loadWx(force);
+  if (view === 'heute') renderWx(w);
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-goto]'); if (g) { show(g.dataset.goto); return; }
+  if (e.target.closest('#wxRetry')) refreshWx(true);
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'heute') refreshWx(); });
+
+/* Ort festlegen */
+function renderWxCfg() {
+  const loc = wxLoc();
+  $('#wxcfg').innerHTML = `<div class="row"><span class="grow">Ort</span><span class="meta">${loc ? esc(loc.name) : 'nicht festgelegt'}</span></div>
+    <button class="row" id="wxGeo"><span class="grow link">Aktuellen Standort verwenden</span></button>
+    <label class="row"><input id="wxQ" class="srch" placeholder="Ort suchen, z. B. Schaffhausen" enterkeyhint="search" autocomplete="off" aria-label="Ort suchen"></label>
+    <div id="wxRes"></div>`;
+}
+let geoT = 0;
+document.addEventListener('input', e => {
+  if (e.target.id !== 'wxQ') return;
+  clearTimeout(geoT); const q = e.target.value.trim();
+  if (q.length < 2) { $('#wxRes').innerHTML = ''; return; }
+  geoT = setTimeout(async () => {
+    try {
+      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=de&format=json`);
+      const res = (await r.json()).results || [];
+      $('#wxRes').innerHTML = res.length ? res.map((p, i) => `<button class="row" data-geo="${i}"><span class="grow">${esc(p.name)}</span><span class="meta">${esc([p.admin1, p.country_code].filter(Boolean).join(', '))}</span></button>`).join('') : '<div class="row"><span class="grow meta">Kein Ort gefunden</span></div>';
+      $('#wxRes').dataset.res = JSON.stringify(res.map(p => ({name:p.name, lat:+(+p.latitude).toFixed(3), lon:+(+p.longitude).toFixed(3)})));
+    } catch { $('#wxRes').innerHTML = '<div class="row"><span class="grow meta">Suche nicht erreichbar</span></div>'; }
+  }, 350);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-geo]');
+  if (b) { const res = JSON.parse($('#wxRes').dataset.res || '[]'); const p = res[+b.dataset.geo]; if (p) { cfg.loc = p; saveCfg(); status(`Wetter-Ort: ${p.name}.`); renderData(); } return; }
+  if (e.target.closest('#wxGeo')) {
+    if (!navigator.geolocation) { status('Standort ist in diesem Browser nicht verfügbar.'); return; }
+    status('Standort wird ermittelt …');
+    navigator.geolocation.getCurrentPosition(
+      p => { cfg.loc = {name:'Aktueller Standort', lat:+p.coords.latitude.toFixed(3), lon:+p.coords.longitude.toFixed(3)}; saveCfg(); status('Wetter-Ort: aktueller Standort.'); renderData(); },
+      () => { status('Standort nicht freigegeben. Suche den Ort stattdessen über das Suchfeld.'); },
+      {enableHighAccuracy:false, timeout:10000, maximumAge:3600e3});
+  }
 });
 
 /* ---------- Navigation mit Glaslinse ---------- */

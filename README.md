@@ -41,6 +41,10 @@ Nach Änderungen in `sw.js` die Zeile `const CACHE = 'formkurve-v1'` hochzählen
 - Tagesroute: «Locker» kurz und flach, «Normal» deine übliche Dauer, «Bereit für mehr» 20–50 % länger oder hügeliger, «Erholen» höchstens ein kurzer Spaziergang.
 - Karten: swisstopo (kostenlos, mit Quellenangabe), ausserhalb der Schweiz OpenStreetMap. Kartenkacheln brauchen Internet; offline zeigt die App die Route als Linie.
 
+## Wetter
+
+Quelle: Open-Meteo (kostenlos für private Nutzung, ohne Schlüssel) mit dem Modell ICON-CH von MeteoSchweiz. Den Ort legst du unter «Daten › Wetter» fest (Suche oder aktueller Standort); ohne Angabe nimmt die App den üblichen Startort deiner Routen. An Open-Meteo gehen nur die Koordinaten des Orts.
+
 ## Stufe 2 (geplant)
 
 Garmin-eigene Werte (z. B. Body Battery, Trainingszustand) und Garmin-Routen automatisch über den persönlichen Garmin-API-Schlüssel, mit einem kleinen kostenlosen Zwischendienst (Cloudflare Worker).

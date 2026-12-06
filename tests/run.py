@@ -75,6 +75,20 @@ try:
 except ImportError:
     pass
 
+# ---------- Wetter-Attrappe (Open-Meteo) ----------
+import json
+def wx_json():
+    base = dt.datetime.now().replace(minute=0, second=0, microsecond=0, hour=0)
+    times = [(base + dt.timedelta(hours=i)).strftime('%Y-%m-%dT%H:%M') for i in range(48)]
+    nowh = dt.datetime.now().hour
+    pp = [75 if nowh <= i % 24 <= nowh + 2 else 10 for i in range(48)]
+    return json.dumps({'current': {'temperature_2m': 3.4, 'apparent_temperature': 0.8, 'weather_code': 61, 'wind_speed_10m': 14, 'wind_gusts_10m': 30, 'is_day': 1},
+        'hourly': {'time': times, 'temperature_2m': [4 + 4 * math.sin((i % 24 - 8) / 24 * math.pi) for i in range(48)], 'apparent_temperature': [2] * 48,
+                   'precipitation_probability': pp, 'weather_code': [61 if p > 50 else 2 for p in pp], 'wind_gusts_10m': [25] * 48, 'is_day': [1 if 8 <= i % 24 <= 16 else 0 for i in range(48)]},
+        'daily': {'temperature_2m_max': [8, 9], 'temperature_2m_min': [1, 2], 'precipitation_sum': [3, 0], 'precipitation_probability_max': [75, 20],
+                  'sunrise': [base.strftime('%Y-%m-%dT07:55')] * 2, 'sunset': [base.strftime('%Y-%m-%dT23:30')] * 2}})
+WX = {'calls': []}
+
 # ---------- Server und Netz ----------
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -83,6 +97,11 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{srv.server_address[1]}/'
 def net(r):
     u = r.request.url
+    if '//api.open-meteo.com' in u:
+        WX['calls'].append(u); return r.fulfill(status=200, content_type='application/json', body=wx_json(), headers={'Access-Control-Allow-Origin': '*'})
+    if 'geocoding-api.open-meteo.com' in u:
+        return r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'},
+                         body=json.dumps({'results': [{'name': 'Schaffhausen', 'latitude': 47.6973, 'longitude': 8.6349, 'admin1': 'Schaffhausen', 'country_code': 'CH'}]}))
     if 'fflate' in u: return r.fulfill(path=os.path.join(NM, 'fflate/umd/index.js'), content_type='application/javascript')
     if u.endswith('leaflet.min.js'): return r.fulfill(path=os.path.join(NM, 'leaflet/dist/leaflet.js'), content_type='application/javascript')
     if u.endswith('leaflet.min.css'): return r.fulfill(path=os.path.join(NM, 'leaflet/dist/leaflet.css'), content_type='text/css')
@@ -135,6 +154,20 @@ with sync_playwright() as p:
     pg.click('.tab[data-v=heute]'); pg.wait_for_timeout(900)
     check(pg.locator('#route .rname').count() == 1 or 'keine Route' in pg.inner_text('#route'), 'Tagesroute oder Ruhetag-Hinweis angezeigt')
     pg.screenshot(path=os.path.join(OUT, '3-heute-import.png'), full_page=True)
+    # Wetter
+    pg.wait_for_timeout(500)
+    wx = pg.inner_text('#wx')
+    check('3°' in wx and 'Leichter Regen' in wx, 'Wetterkarte zeigt aktuelle Temperatur und Wetterlage')
+    check('Bestes Zeitfenster' in wx, 'bestes Trainingsfenster berechnet')
+    check('Regen in den nächsten Stunden' in wx, 'Regenhinweis bei hoher Regenwahrscheinlichkeit')
+    check(any('meteoswiss_icon_seamless' in c for c in WX['calls']), 'MeteoSchweiz-Modell angefragt')
+    pg.click('.tab[data-v=daten]'); pg.wait_for_timeout(300)
+    pg.fill('#wxQ', 'Schaff'); pg.wait_for_timeout(900); pg.click('[data-geo="0"]'); pg.wait_for_timeout(300)
+    loc = pg.evaluate("JSON.parse(localStorage.getItem('fk-cfg')).loc")
+    check(loc and loc['name'] == 'Schaffhausen', f'Ortssuche setzt Wetter-Ort ({loc})')
+    pg.click('.tab[data-v=heute]'); pg.wait_for_timeout(900)
+    check('Schaffhausen' in pg.inner_text('#wx'), 'Wetterkarte nutzt neuen Ort')
+    pg.screenshot(path=os.path.join(OUT, '4-heute-wetter.png'), full_page=True)
     check(not errs, f'keine JavaScript-Fehler {errs}')
 srv.shutdown()
 print(f'\n{len(fails)} Fehler' if fails else '\nAlle Tests bestanden. Screenshots in tests/out/')

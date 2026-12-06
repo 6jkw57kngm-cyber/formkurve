@@ -6,11 +6,14 @@
 - [x] Trainingsempfehlung aus HRV, Ruhepuls, Schlaf, Belastung
 - [x] Routenbibliothek aus GPX (Komoot, Garmin, Apple Watch), Tagesroute, swisstopo-Karte
 - [x] Offline-fähig (Service Worker), installierbar
+- [x] Tageswetter (Open-Meteo, Modell MeteoSchweiz ICON-CH): Stundenverlauf, bestes Trainingsfenster, Wetterhinweise in der Tagesroute
 
 ## Als Nächstes
 - [ ] Pilot auf dem iPhone: erster echter Import, zwei Wochen Nutzung, Beobachtungen sammeln
 - [ ] Empfehlungsregeln anhand der Beobachtungen justieren
 - [ ] Routen: Routentyp (Rundkurs/Strecke) erkennen, Lieblingsrouten markieren
+- [ ] Wetter in die Routenwahl einbeziehen (z. B. bei Regen kürzere oder waldige Route)
+- [ ] Später: MeteoSchweiz-Lokalprognose direkt, sobald deren Feature-API verfügbar ist
 
 ## Stufe 2: Garmin direkt
 - [ ] Persönlichen Garmin-API-Schlüssel einrichten (Garmin Connect › Kontoeinstellungen)
