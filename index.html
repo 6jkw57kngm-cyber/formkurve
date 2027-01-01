@@ -2,13 +2,15 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KxdRcLKrs5eLnMeQJdpR13qKQRYPXxbo9qVYaRkv1Gs=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zH+Iy2F5NIGUOUEOA4MraUafKZorwt2KyCoJ+z8B7NQ=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Persönliches Fitness-Dashboard mit Trends, Formkurve und Tagesempfehlung.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Formkurve">
+<meta name="theme-color" content="#dcdcf4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#19193e" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -41,15 +43,16 @@ h1{margin:8px 4px 2px;font-size:34px;line-height:1.1;font-weight:700;letter-spac
 .sub{margin:0 4px 20px;color:var(--ink2);font-size:15px}
 .view[hidden]{display:none}
 /* Farbstimmung im Hintergrund: pro Ansicht ein eigener, sehr leichter Verlauf. Das Glas der Leiste lebt davon. */
-@property --m1{syntax:"<color>";inherits:true;initial-value:transparent}@property --m2{syntax:"<color>";inherits:true;initial-value:transparent}@property --m3{syntax:"<color>";inherits:true;initial-value:transparent}
-body{--m1:light-dark(rgba(94,92,230,.17),rgba(94,92,230,.30));--m2:light-dark(rgba(50,173,230,.20),rgba(31,155,209,.24));--m3:light-dark(rgba(255,149,0,.13),rgba(191,90,242,.20));transition:--m1 .5s,--m2 .5s,--m3 .5s}
-body[data-v=form]{--m1:light-dark(rgba(31,155,209,.22),rgba(31,155,209,.30));--m2:light-dark(rgba(52,199,89,.17),rgba(29,122,70,.32));--m3:light-dark(rgba(122,92,192,.14),rgba(122,92,192,.24))}
-body[data-v=trends]{--m1:light-dark(rgba(255,45,85,.12),rgba(255,45,85,.20));--m2:light-dark(rgba(255,149,0,.16),rgba(255,149,0,.17));--m3:light-dark(rgba(94,92,230,.16),rgba(94,92,230,.28))}
-body[data-v=routen]{--m1:light-dark(rgba(52,199,89,.20),rgba(29,122,70,.36));--m2:light-dark(rgba(15,157,138,.16),rgba(15,157,138,.24));--m3:light-dark(rgba(50,173,230,.17),rgba(31,155,209,.24))}
-body[data-v=daten]{--m1:light-dark(rgba(50,173,230,.16),rgba(31,155,209,.22));--m2:light-dark(rgba(142,142,147,.16),rgba(142,142,147,.16));--m3:light-dark(rgba(94,92,230,.13),rgba(94,92,230,.22))}
-/* Direkt auf body, nie als fixierte Ebene: iOS beginnt fixierte Ebenen erst unter der Statusleiste und malt darüber einen Balken. Kachel wiederholt sich nahtlos. */
-body{background-image:radial-gradient(110vw 42vh at 6% 0,var(--m1),transparent 72%),radial-gradient(110vw 42vh at 6% 100%,var(--m1),transparent 72%),radial-gradient(100vw 46vh at 106% 40%,var(--m2),transparent 72%),radial-gradient(100vw 42vh at 4% 70%,var(--m3),transparent 72%);background-size:100% 150vh;background-repeat:repeat-y}
-@media (prefers-contrast:more){body{background-image:none}}
+@property --top{syntax:"<color>";inherits:true;initial-value:transparent}@property --m1{syntax:"<color>";inherits:true;initial-value:transparent}@property --m2{syntax:"<color>";inherits:true;initial-value:transparent}@property --m3{syntax:"<color>";inherits:true;initial-value:transparent}
+body{--top:light-dark(color-mix(in srgb,#5e5ce6 15%,#f2f2f7),color-mix(in srgb,#5e5ce6 27%,#000));--m1:light-dark(rgba(94,92,230,.17),rgba(94,92,230,.30));--m2:light-dark(rgba(50,173,230,.20),rgba(31,155,209,.24));--m3:light-dark(rgba(255,149,0,.13),rgba(191,90,242,.20));transition:--m1 .5s,--m2 .5s,--m3 .5s}
+body[data-v=form]{--top:light-dark(color-mix(in srgb,#1f9bd1 19%,#f2f2f7),color-mix(in srgb,#1f9bd1 27%,#000));--m1:light-dark(rgba(31,155,209,.22),rgba(31,155,209,.30));--m2:light-dark(rgba(52,199,89,.17),rgba(29,122,70,.32));--m3:light-dark(rgba(122,92,192,.14),rgba(122,92,192,.24))}
+body[data-v=trends]{--top:light-dark(color-mix(in srgb,#ff2d55 10%,#f2f2f7),color-mix(in srgb,#ff2d55 18%,#000));--m1:light-dark(rgba(255,45,85,.12),rgba(255,45,85,.20));--m2:light-dark(rgba(255,149,0,.16),rgba(255,149,0,.17));--m3:light-dark(rgba(94,92,230,.16),rgba(94,92,230,.28))}
+body[data-v=routen]{--top:light-dark(color-mix(in srgb,#34a853 16%,#f2f2f7),color-mix(in srgb,#34a853 24%,#000));--m1:light-dark(rgba(52,199,89,.20),rgba(29,122,70,.36));--m2:light-dark(rgba(15,157,138,.16),rgba(15,157,138,.24));--m3:light-dark(rgba(50,173,230,.17),rgba(31,155,209,.24))}
+body[data-v=daten]{--top:light-dark(color-mix(in srgb,#1f9bd1 13%,#f2f2f7),color-mix(in srgb,#1f9bd1 20%,#000));--m1:light-dark(rgba(50,173,230,.16),rgba(31,155,209,.22));--m2:light-dark(rgba(142,142,147,.16),rgba(142,142,147,.16));--m3:light-dark(rgba(94,92,230,.13),rgba(94,92,230,.22))}
+/* Safari beginnt die Seite unter der Statusleiste und füllt den Bereich darüber mit background-color. Darum: Grundfarbe = oberste Farbe des Verlaufs,
+   in der ganzen Breite gleich, keine fixierte Ebene. Kachel wiederholt sich nahtlos. */
+body{background-color:var(--top);background-image:radial-gradient(100vw 46vh at 106% 40%,var(--m2),transparent 72%),radial-gradient(100vw 42vh at 4% 70%,var(--m3),transparent 72%),linear-gradient(var(--top),color-mix(in srgb,var(--top) 45%,var(--bg)) 13%,var(--bg) 30%,var(--bg) 72%,var(--top));background-size:100% 150vh;background-repeat:repeat-y}
+@media (prefers-contrast:more){body{background-color:var(--bg);background-image:none}}
 @media (prefers-reduced-motion:reduce){body,.lens,.tab,.tab svg{transition:none!important}.tabs.drag .lens{scale:1}}
 .card,.stat,.group,details{background:var(--pane)!important}
 .card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px}
@@ -83,7 +86,7 @@ body{background-image:radial-gradient(110vw 42vh at 6% 0,var(--m1),transparent 7
   <section class="view" id="v-heute">
     <h1>Heute</h1>
     <p class="sub" id="today"></p>
-    <div class="card smpn" hidden><p><b>Erfundene Beispieldaten</b>Das sind nicht deine Trainings. Deine Werte liegen nur auf dem Gerät, auf dem du sie importiert hast.</p><button class="txtbtn" data-import>Eigene Daten laden</button></div>
+    <div class="card smpn" hidden><p><b>Erfundene Beispieldaten</b>Das sind nicht deine Trainings. Deine Werte liegen nur dort, wo du sie importiert hast. Safari und die App auf dem Home-Bildschirm speichern getrennt.</p><button class="txtbtn" data-import>Eigene Daten laden</button></div>
     <div class="card ready" id="ready"></div>
     <div class="card lastw" id="lastw"></div>
     <div class="card" id="week"></div>
@@ -150,7 +153,7 @@ body{background-image:radial-gradient(110vw 42vh at 6% 0,var(--m1),transparent 7
   <section class="view" id="v-form" hidden>
     <h1>Form</h1>
     <p class="sub" id="fsub"></p>
-    <div class="card smpn" hidden><p><b>Erfundene Beispieldaten</b>Das sind nicht deine Trainings. Deine Werte liegen nur auf dem Gerät, auf dem du sie importiert hast.</p><button class="txtbtn" data-import>Eigene Daten laden</button></div>
+    <div class="card smpn" hidden><p><b>Erfundene Beispieldaten</b>Das sind nicht deine Trainings. Deine Werte liegen nur dort, wo du sie importiert hast. Safari und die App auf dem Home-Bildschirm speichern getrennt.</p><button class="txtbtn" data-import>Eigene Daten laden</button></div>
     <div class="seg" role="group" aria-label="Zeitraum" id="frange">
       <button data-r="90">3 Monate</button><button data-r="180">6 Monate</button><button data-r="365">1 Jahr</button>
     </div>
@@ -163,7 +166,7 @@ body{background-image:radial-gradient(110vw 42vh at 6% 0,var(--m1),transparent 7
   <section class="view" id="v-trends" hidden>
     <h1>Trends</h1>
     <p class="sub">Schnitt der letzten 7 Tage, verglichen mit den 28 Tagen davor. Antippen für Details.</p>
-    <div class="card smpn" hidden><p><b>Erfundene Beispieldaten</b>Das sind nicht deine Trainings. Deine Werte liegen nur auf dem Gerät, auf dem du sie importiert hast.</p><button class="txtbtn" data-import>Eigene Daten laden</button></div>
+    <div class="card smpn" hidden><p><b>Erfundene Beispieldaten</b>Das sind nicht deine Trainings. Deine Werte liegen nur dort, wo du sie importiert hast. Safari und die App auf dem Home-Bildschirm speichern getrennt.</p><button class="txtbtn" data-import>Eigene Daten laden</button></div>
     <div id="cards"></div>
   </section>
 
@@ -1627,11 +1630,17 @@ function moveLens(instant) {
 }
 let view = 'heute';
 function show(v, instant) {
-  view = v; document.body.dataset.v = v;
+  view = v; document.body.dataset.v = v; barColor();
   document.querySelectorAll('.tab').forEach(t => { const on = t.dataset.v === v; t.classList.toggle('on', on); on ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); });
   document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
   renderAll(); window.scrollTo(0, 0); moveLens(instant);
 }
+/* Statusleiste in der obersten Farbe der Ansicht: die App auf dem Home-Bildschirm liest theme-color, Safari die Grundfarbe von body. */
+function barColor() {
+  const n = (getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) || []).map(Number), c = getComputedStyle(document.body).backgroundColor.startsWith('color(') ? n.map(x => x * 255) : n;
+  if (c.length > 2) document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.content = '#' + c.slice(0, 3).map(x => Math.round(x).toString(16).padStart(2, '0')).join(''); });
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', barColor);
 /* Linse mit dem Finger verschieben: folgt 1:1, federt am Rand und rastet beim Loslassen in Schwungrichtung ein. */
 const DG = {id:null, x0:0, off:0, on:false, skip:false, h:[]};
 const tabAt = x => [...document.querySelectorAll('.tab')].reduce((a, b) => Math.abs(b.offsetLeft - x) < Math.abs(a.offsetLeft - x) ? b : a);
