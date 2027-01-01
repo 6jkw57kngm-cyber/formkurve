@@ -45,9 +45,9 @@ Nach Änderungen in `sw.js` die Zeile `const CACHE` hochzählen und nach Änderu
 
 Quelle: Open-Meteo (kostenlos für private Nutzung, ohne Schlüssel) mit dem Modell ICON-CH von MeteoSchweiz. Den Ort legst du unter «Daten › Wetter» fest (Suche oder aktueller Standort); ohne Angabe nimmt die App den üblichen Startort deiner Routen. An Open-Meteo gehen nur die Koordinaten des Orts.
 
-## Stufe 2 (geplant)
+## Garmin direkt und Mitteilungen
 
-Garmin-eigene Werte (z. B. Body Battery, Trainingszustand) und Garmin-Routen automatisch über den persönlichen Garmin-API-Schlüssel, mit einem kleinen kostenlosen Zwischendienst (Cloudflare Worker).
+Die Einrichtung steht in der App unter «Daten › Garmin direkt». GitHub Actions holt die Daten mehrmals täglich über die offizielle Garmin Connect Personal API und legt sie verschlüsselt im Branch `garmin` ab. Entschlüsseln kann nur die App. Am Freitag, Samstag und Sonntag kommt eine Mitteilung, wenn seit Freitag noch kein eigenes Training erfasst ist. Der Garmin-Schlüssel läuft nach spätestens einem Jahr ab und muss dann ersetzt werden.
 
 ## Weiterentwickeln
 

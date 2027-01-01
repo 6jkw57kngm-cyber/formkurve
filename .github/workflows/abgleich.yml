@@ -1,0 +1,40 @@
+name: Garmin-Abgleich und Erinnerung
+on:
+  schedule:
+    - cron: '23 4,6,10,14,18,20 * * *'   # Garmin-Abgleich (UTC)
+    - cron: '7 16 * * 5'                 # Erinnerung Freitag, 17/18 Uhr
+    - cron: '37 8 * * 6,0'               # Erinnerung Samstag und Sonntag, 9:30/10:30 Uhr
+  workflow_dispatch:
+    inputs:
+      modus:
+        description: Was ausführen?
+        type: choice
+        options: [abgleich, test]
+        default: abgleich
+permissions:
+  contents: write
+concurrency:
+  group: abgleich
+jobs:
+  abgleich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bisherige verschlüsselte Daten laden
+        run: git fetch -q --depth 1 origin garmin && git show FETCH_HEAD:daten.json > daten.json || echo "Noch keine Daten."
+      - name: Abgleich
+        id: lauf
+        env:
+          FORMKURVE_CODE: ${{ secrets.FORMKURVE_CODE }}
+          GARMIN_API_KEY: ${{ secrets.GARMIN_API_KEY }}
+          MODUS: ${{ inputs.modus || ((github.event.schedule == '7 16 * * 5' || github.event.schedule == '37 8 * * 6,0') && 'erinnerung') || 'abgleich' }}
+        run: node sync/abgleich.mjs "$MODUS" daten.json
+      - name: Verschlüsselte Daten ablegen (ohne Verlauf)
+        if: always()
+        run: |
+          [ -s daten.json ] || exit 0
+          git config user.name formkurve; git config user.email noreply@github.com
+          blob=$(git hash-object -w daten.json)
+          tree=$(printf '100644 blob %s\tdaten.json\n' "$blob" | git mktree)
+          git push -q --force origin "$(git commit-tree "$tree" -m 'Verschlüsselte Daten')":refs/heads/garmin

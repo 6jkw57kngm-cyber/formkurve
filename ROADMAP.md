@@ -10,22 +10,14 @@
 - [x] Trainingsplan (Ziel Schmerlat-Runde unter 40:00 am 27.3.2027): 16 Wochen, Formtests, Prognose, Tausch bei schlechter Erholung
 - [x] Sicherung als Datei erstellen und wiederherstellen
 - [x] Prüfung Januar 2027: Schlafzuordnung, doppelte Trainings, Teiltage, veraltete Daten, CSP, Kontraste
+- [x] Letztes Training mit Bewertung, Wochenübersicht mit MRL-Training, Form statt Plan, kompakte Trends mit Details
+- [x] Garmin direkt (Personal API über GitHub Actions, verschlüsselt) und Push-Erinnerung am Wochenende
 
 ## Als Nächstes
-- [ ] Erledigte Einheiten automatisch aus importierten Trainings erkennen
-- [ ] Plan als Word/PDF exportieren
-- [ ] Pilot auf dem iPhone: erster echter Import, zwei Wochen Nutzung, Beobachtungen sammeln
-- [ ] Empfehlungsregeln anhand der Beobachtungen justieren
-- [ ] Routen: Routentyp (Rundkurs/Strecke) erkennen, Lieblingsrouten markieren
-- [ ] Wetter in die Routenwahl einbeziehen (z. B. bei Regen kürzere oder waldige Route)
-- [ ] Später: MeteoSchweiz-Lokalprognose direkt, sobald deren Feature-API verfügbar ist
-
-## Stufe 2: Garmin direkt
-- [ ] Persönlichen Garmin-API-Schlüssel einrichten (Garmin Connect › Kontoeinstellungen)
-- [ ] Kleiner Zwischendienst (Cloudflare Worker, kostenlos), damit der Schlüssel nicht im Browser liegt
-- [ ] Body Battery, Trainingszustand, Trainingsbelastung übernehmen
-- [ ] Aktivitäten als FIT-Dateien abholen, Routen automatisch in die Bibliothek
+- [ ] Nach zwei Wochen mit echten Garmin-Daten: Bewertung und Empfehlung justieren
+- [ ] Garmin-Aktivitäten als FIT-Datei holen, damit Routen automatisch in die Bibliothek kommen
+- [ ] Ski-Tracking
+- [ ] Routentyp (Rundkurs/Strecke) erkennen, Lieblingsrouten markieren, Wetter in die Routenwahl einbeziehen
 
 ## Später prüfen
-- [ ] Native iOS-App (braucht Apple-Entwicklerkonto) für automatischen Apple-Health-Zugriff ohne Kurzbefehl
-- [ ] Push-Mitteilung morgens mit der Tagesempfehlung (geht als Web-App nur vom Home-Bildschirm)
+- [ ] Native iOS-App (braucht Apple-Entwicklerkonto)

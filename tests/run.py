@@ -58,7 +58,7 @@ files = {}
 for i, (km, kmh, typ, ang) in enumerate([(6, 10, 'Running', 0), (6.1, 10.5, 'Running', 0), (10, 10, 'Running', 1), (30, 24, 'Cycling', 2)]):
     d = today - dt.timedelta(days=5 + i * 3); fn = f'route_{d:%Y-%m-%d}_{i}.gpx'
     files[fn] = gpx(loop(km, ang), d, kmh, name=f'Route {d:%Y-%m-%d}')
-    X.append(f'<Workout workoutActivityType="HKWorkoutActivityType{typ}" duration="40" durationUnit="min" sourceName="Apple Watch" startDate="{d:%Y-%m-%d %H:%M:%S} +0100" endDate="{d:%Y-%m-%d %H:%M:%S} +0100">\n<WorkoutRoute sourceName="Apple Watch">\n<FileReference path="/workout-routes/{fn}"/>\n</WorkoutRoute>\n</Workout>')
+    X.append(f'<Workout workoutActivityType="HKWorkoutActivityType{typ}" duration="40" durationUnit="min" sourceName="Apple Watch" startDate="{d:%Y-%m-%d %H:%M:%S} +0100" endDate="{d:%Y-%m-%d %H:%M:%S} +0100">\n<WorkoutStatistics type="HKQuantityTypeIdentifierDistanceWalkingRunning" sum="{km}" unit="km"/>\n<WorkoutStatistics type="HKQuantityTypeIdentifierHeartRate" average="147.6" minimum="90" maximum="171" unit="count/min"/>\n<WorkoutRoute sourceName="Apple Watch">\n<FileReference path="/workout-routes/{fn}"/>\n</WorkoutRoute>\n</Workout>')
 X.append('</HealthData>')
 with zipfile.ZipFile(os.path.join(FX, 'Export.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
     z.writestr('apple_health_export/export.xml', '\n'.join(X))
@@ -107,11 +107,13 @@ def net(r):
     if 'fflate' in u: return r.fulfill(path=os.path.join(NM, 'fflate/umd/index.js'), content_type='application/javascript', headers=CORS)
     if u.endswith('leaflet.js'): return r.fulfill(path=os.path.join(NM, 'leaflet/dist/leaflet.js'), content_type='application/javascript', headers=CORS)
     if u.endswith('leaflet.css'): return r.fulfill(path=os.path.join(NM, 'leaflet/dist/leaflet.css'), content_type='text/css', headers=CORS)
+    if 'raw.githubusercontent.com' in u: return r.fulfill(status=404, headers=CORS)
     if 'geo.admin.ch' in u or 'openstreetmap' in u:
         tile = os.path.join(FX, 'tile.png')
         return r.fulfill(path=tile, content_type='image/png') if os.path.exists(tile) else r.abort()
     r.continue_()
 
+# Trainingsdetails im Health-Export
 LAYOUT = """()=>{const v=e=>e.offsetParent!==null;const t=[...document.querySelectorAll('.tab')].map(e=>e.getBoundingClientRect());const n=document.querySelector('.tabs').getBoundingClientRect();
 const cs=t.map(x=>x.x+x.width/2);const gaps=cs.slice(1).map((c,i)=>c-cs[i]);
 return {gaps, mid:(cs[0]+cs[cs.length-1])/2-(n.x+n.width/2), fit:[...document.querySelectorAll('.tab')].every(e=>e.scrollWidth<=e.clientWidth),
@@ -129,7 +131,7 @@ with sync_playwright() as p:
     for w in (320, 390, 430):
         pg = new(w)
         pg.goto(URL); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(800)
-        for v in ('heute', 'plan', 'trends', 'routen', 'daten'):
+        for v in ('heute', 'form', 'trends', 'routen', 'daten'):
             pg.click(f'.tab[data-v={v}]'); pg.wait_for_timeout(700)
             L = pg.evaluate(LAYOUT)
             check(max(L['gaps']) - min(L['gaps']) <= 1 and abs(L['mid']) <= 1, f'{w}px {v}: Tabs gleich verteilt und zentriert {L["gaps"]}')
@@ -150,6 +152,7 @@ with sync_playwright() as p:
     d = pg.evaluate("JSON.parse(localStorage.getItem('fk-data'))"); k = sorted(d['days'])[-1]; day = d['days'][k]
     check(day.get('steps') == 9000, f'Schritte nicht doppelt gezählt ({day.get("steps")})')
     check(day.get('sleep') == 7.5, f'Schlaf ohne «Im Bett» ({day.get("sleep")} h)')
+    w6 = [w for w in d['w'] if w.get('km') == 6]; check(len(d['w']) == 4 and w6 and w6[0]['hr'] == 148 and w6[0]['mx'] == 171, 'Trainings mit Distanz und Puls importiert')
     rs = pg.evaluate("JSON.parse(localStorage.getItem('fk-routes'))")
     run6 = [r for r in rs if r['sport'] == 'run' and 5.5 < r['km'] < 6.5]
     check(len(run6) == 1 and len(run6[0]['dates']) == 2, '6-km-Runde zusammengeführt (2×)')
@@ -177,33 +180,27 @@ with sync_playwright() as p:
     pg.click('.tab[data-v=heute]'); pg.wait_for_timeout(900)
     check('Schaffhausen' in pg.inner_text('#wx'), 'Wetterkarte nutzt neuen Ort')
     pg.screenshot(path=os.path.join(OUT, '4-heute-wetter.png'), full_page=True)
-    # Trainingsplan
-    pl = pg.evaluate("JSON.parse(localStorage.getItem('fk-plan'))")
-    check(pl and pl['km'] == 9.18 and pl['goal'] == 2400, 'Plan mit Ziel 40:00 auf 9,18 km angelegt')
-    pg.click('.tab[data-v=plan]'); pg.wait_for_timeout(400)
-    nweeks = pg.locator('.wkh').count(); check(12 <= nweeks <= 20, f'Plan hat {nweeks} Wochen')
-    check('Rennen' in pg.evaluate("[...document.querySelectorAll('.wkh')].pop().click(), document.querySelector('#pweeks').innerText"), 'Rennen in der letzten Woche')
-    before = pg.inner_text('#pgoal'); check('Noch keine Prognose' in before, 'ohne Formtest keine erfundene Prognose')
-    pg.fill('#tform input[name=t]', '44:30'); pg.click('#tform .primary'); pg.wait_for_timeout(300)
-    after = pg.inner_text('#pgoal')
-    check("Formtest vom" in after and before != after, 'Formtest aktualisiert Rennpace und Prognose')
-    pg.screenshot(path=os.path.join(OUT, '5-plan.png'), full_page=True)
-    # Tausch bei schlechter Erholung: Heute-Einheit erzwingen
-    pg.evaluate("""()=>{const p=JSON.parse(localStorage.getItem('fk-plan'));const d=new Date();const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-      const dow=d.getDay();p.start=(()=>{const x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')})();
-      p.days=[dow,(dow+2)%7];localStorage.setItem('fk-plan',JSON.stringify(p));}""")
-    pg.reload(); pg.wait_for_timeout(800)
-    pt = pg.inner_text('#planToday'); check('Heute im Plan' in pt, f'Heute-Karte zeigt Plan-Einheit')
-    pg.click('#planToday [data-done]'); pg.wait_for_timeout(300)
-    check('Erledigt' in pg.inner_text('#planToday'), 'Einheit als erledigt markierbar')
+    # Form
+    pg.click('.tab[data-v=form]'); pg.wait_for_timeout(500); f = pg.inner_text('#v-form')
+    check('Min pro Woche' in f and 'Schmerlat-Runde' in f and 'Ziel 40:00' in f, 'Form zeigt Trainingsform und Ziel')
+    check(pg.locator('#fp path').count() >= 2 and pg.locator('#rp circle').count() >= 1 and pg.locator('#wp path').count() >= 1, 'drei Diagramme gezeichnet')
+    pg.click('#v-form details summary'); pg.fill('#tform input[name=t]', '31:00'); pg.click('#tform .primary'); pg.wait_for_timeout(300)
+    check('31:00' in pg.inner_text('#fcards') and 'bereits unter deiner Zielzeit' in pg.inner_text('#fcards'), 'eingetragene Zeit verbessert die Schätzung')
+    pg.locator('#fp').scroll_into_view_if_needed(); bx = pg.locator('#fp').bounding_box(); pg.mouse.move(bx['x'] + 200, bx['y'] + 60); check('Ermüdung' in pg.inner_text('#fp-t'), 'Diagramm zeigt Werte beim Berühren')
+    pg.screenshot(path=os.path.join(OUT, '5-form.png'), full_page=True)
+    # Trends: kompakt, Details auf Antippen
+    pg.click('.tab[data-v=trends]'); pg.wait_for_timeout(300); n0 = pg.locator('.tdet').count(); pg.click('[data-tm=sleep]'); pg.wait_for_timeout(300)
+    check(n0 == 0 and pg.locator('.tdet').count() == 1 and 'Nach Wochentag' in pg.inner_text('.tdet'), 'Trend öffnet Details')
+    pg.click('[data-range="90"]'); check(pg.locator('[data-range="90"][aria-pressed=true]').count() == 1, 'Zeitraum im Detail umschaltbar')
+    pg.click('[data-tm=sleep]'); check(pg.locator('.tdet').count() == 0, 'Trend schliesst wieder')
 
     # ---------- Auswertung, Speicher, Sicherung ----------
     D = lambda n: (NOW.date() - dt.timedelta(days=n)).isoformat(); Z = '+01:00'
     get = lambda pg, k: pg.evaluate(f"JSON.parse(localStorage.getItem('{k}'))")
-    def boot(days=None, v=2):
+    def boot(days=None, v=3, w=None):
         pg = new(); pg.goto(URL)
         if days is not None:
-            pg.evaluate("d=>localStorage.setItem('fk-data',JSON.stringify(d))", {'days': days, 'sample': False, 'v': v}); pg.reload()
+            pg.evaluate("d=>localStorage.setItem('fk-data',JSON.stringify(d))", {'days': days, 'sample': False, 'v': v, 'w': w or []}); pg.reload()
         pg.wait_for_timeout(300); return pg
     def shortcut(days, lines):
         pg = boot(days); pg.click('.tab[data-v=daten]')
@@ -221,7 +218,7 @@ with sync_playwright() as p:
     txt = boot({D(i): full for i in range(1, 40)}).inner_text('#ready'); check('Normal trainieren' in txt and 'Belastung in deinem Schnitt' in txt, 'vier Wochen Daten: Empfehlung mit Belastung')
     txt = boot({D(i): full for i in range(10, 60)}).inner_text('#ready'); check('Daten nicht aktuell' in txt, 'veraltete Daten: keine Empfehlung')
     pg = boot({D(1): {**full, 'sleep': 6.995}}); check('7:00' in pg.inner_text('#stats'), 'Schlafdauer rundet auf 7:00 statt 6:60')
-    pg = boot({D(1): full}, v=1); pg.click('.tab[data-v=daten]'); check(pg.is_visible('#fixNote'), 'Hinweis auf neuen Import bei alten Daten')
+    pg = boot({D(1): full}, v=2); pg.click('.tab[data-v=daten]'); check(pg.is_visible('#fixNote'), 'Hinweis auf neuen Import bei alten Daten')
     pg.click('#loadSample'); pg.wait_for_timeout(200); check(not get(pg, 'fk-data')['sample'], 'Beispieldaten ersetzen eigene Daten nicht beim ersten Tipp')
     pg.click('#loadSample'); pg.wait_for_timeout(200); check(get(pg, 'fk-data')['sample'], 'zweiter Tipp lädt Beispieldaten')
     # Speicher voll
@@ -232,7 +229,7 @@ with sync_playwright() as p:
     pg = boot({D(1): full}); pg.evaluate("localStorage.setItem('fk-routes','[]')"); pg.reload(); pg.wait_for_timeout(300)
     pg.evaluate("()=>{for(const n of [50000,500,10])try{for(let i=0;;i++)localStorage.setItem('x'+n+'_'+i,'a'.repeat(n))}catch{}}"); before = get(pg, 'fk-data')
     pg.click('.tab[data-v=daten]'); pg.set_input_files('#fExport', os.path.join(FX, 'Export.zip')); pg.wait_for_timeout(2500)
-    check(get(pg, 'fk-data') == before and 'voll' in pg.inner_text('#status'), f'voller Speicher wird beim Health-Import gemeldet ({pg.inner_text("#status")})')
+    check(get(pg, 'fk-data')['days'] == before['days'] and 'voll' in pg.inner_text('#status'), f'voller Speicher wird beim Health-Import gemeldet ({pg.inner_text("#status")})')
     # Sicherung
     pg = boot({D(i): full for i in range(1, 40)}); pg.click('.tab[data-v=routen]'); pg.set_input_files('#fGpx', os.path.join(FX, 'komoot.gpx')); pg.wait_for_timeout(400)
     pg.click('.tab[data-v=daten]'); pg.evaluate("Object.defineProperty(navigator,'canShare',{value:undefined,configurable:true})")
@@ -250,10 +247,34 @@ with sync_playwright() as p:
     evil['data']['days'][X1] = {'steps': 1}; evil['data']['days'][D(1)] = {'steps': X1, 'rhr': 50}; evil['cfg'] = {'order': [X1, 'sleep', 'constructor'], 'loc': {'name': X1, 'lat': 47, 'lon': 8}}
     evil['routes'][0].update(id=X1, name=X1, dates=[X1]); evil['plan'].update(name=X1, hm=X1, done={X1: True}, swaps=[[X1, X1]])
     pg.set_input_files('#fBackup', {'name': 'x.json', 'mimeType': 'application/json', 'buffer': json.dumps(evil).encode()}); pg.wait_for_timeout(300); pg.click('#bkGo'); pg.wait_for_timeout(300)
-    for v in ('heute', 'plan', 'trends', 'routen', 'daten'): pg.click(f'.tab[data-v={v}]'); pg.wait_for_timeout(150)
+    for v in ('heute', 'form', 'trends', 'routen', 'daten'): pg.click(f'.tab[data-v={v}]'); pg.wait_for_timeout(150)
     check(pg.evaluate("!window.pwn && !document.querySelector('img[src=x]')"), 'manipulierte Sicherung schleust keinen Code ein')
     pg.set_input_files('#fBackup', {'name': 'x.json', 'mimeType': 'application/json', 'buffer': b'{"a":1}'}); pg.wait_for_timeout(200); check('keine Formkurve-Sicherung' in pg.inner_text('#bkStatus'), 'fremde Datei wird abgelehnt')
-    pg.click('.tab[data-v=plan]'); pg.wait_for_timeout(200); pg.locator('.chk').first.focus(); pg.keyboard.press('Enter'); check(pg.evaluate("document.activeElement.classList.contains('chk')"), 'Fokus bleibt nach «Erledigt»')
+    pg.click('.tab[data-v=trends]'); pg.wait_for_timeout(200); pg.locator('.trow').first.focus(); pg.keyboard.press('Enter'); check(pg.evaluate("document.activeElement.classList.contains('trow')"), 'Fokus bleibt beim Aufklappen')
+    # Letztes Training, Bewertung, Woche (Donnerstag, 10.12.2026)
+    ms = lambda n, h, m=0: int((NOW - dt.timedelta(days=n)).replace(hour=h, minute=m, tzinfo=dt.timezone(dt.timedelta(hours=1))).timestamp() * 1000)
+    runs = [{'t': ms(7 * i + 1, 18), 'min': 50, 'type': 'Laufen', 'km': 9, 'hr': 150} for i in range(1, 7)]
+    pg = boot({D(i): full for i in range(0, 60)}, w=runs + [{'t': ms(1, 18), 'min': 47, 'type': 'Laufen', 'km': 9, 'hr': 148}]); t = pg.inner_text('#lastw')
+    check('Starkes Training' in t and 'gestern' in t and '5:13 /km · üblich 5:33' in t and '148 bpm · üblich 150' in t, 'letztes Training bewertet')
+    pg = boot({D(i): full for i in range(0, 60)}, w=runs + [{'t': ms(1, 18), 'min': 51, 'type': 'Laufen', 'km': 9, 'hr': 160}]); check('Anstrengender als üblich' in pg.inner_text('#lastw'), 'höherer Puls wird erkannt')
+    pg = boot({D(9): full}, w=[{'t': ms(3, 20, 30), 'min': 88, 'type': 'Cardio'}]); check('MRL-Training' in pg.inner_text('#lastw') and 'mindestens drei ähnliche' in pg.inner_text('#lastw') and pg.locator('.week .mrl').count() == 1, 'MRL-Training am Montagabend erkannt')
+    def onday(day, w=[]):
+        pg = boot({D(1): full}, w=w); pg.clock.set_fixed_time(dt.datetime(2026, 12, day, 10, tzinfo=dt.timezone(dt.timedelta(hours=1)))); pg.reload(); pg.wait_for_timeout(300); return pg.inner_text('#week')
+    check('Zeit für dein Training' in onday(11), 'Freitag: Aufforderung'); check('Wochenendtraining' in onday(12), 'Samstag: Aufforderung'); check('letzte Gelegenheit' in onday(13), 'Sonntag: Aufforderung')
+    check('erledigt' in onday(12, [{'t': ms(-1, 17), 'min': 40, 'type': 'Laufen'}]), 'nach Training am Freitag keine Aufforderung mehr')
+    # Garmin direkt: verschlüsselte Datei
+    import subprocess
+    pg = boot({D(i): {'hrv': 90, 'steps': 1} for i in range(0, 30)}); pg.click('.tab[data-v=daten]'); check(not pg.is_visible('#gSync'), 'Abgleich erst nach der Einrichtung sichtbar'); pg.click('#gCode'); pg.wait_for_timeout(200); code = pg.input_value('#gCodeBox'); check(code.startswith('FK1.'), 'Einrichtungscode erstellt')
+    g = {'t': ms(0, 9), 'days': {D(i): {'steps': 9500, 'rhr': 49, 'hrv': 45 + i % 3, 'bb': 90, 'score': 81, 'sleep': 7.4, 'stress': '<b>'} for i in range(0, 20)}, 'acts': [{'id': 5, 't': ms(1, 18), 'type': 'trail_running', 'min': 42, 'km': 8.1, 'hr': 151}, {'t': 'x', 'min': 5, 'type': X1}]}
+    enc = subprocess.run(['node', '--input-type=module', '-e', "import {readCode,seal} from '%s/sync/abgleich.mjs';console.log(JSON.stringify(await seal(readCode(process.argv[1]).k,JSON.parse(process.argv[2]))))" % ROOT, code, json.dumps(g)], capture_output=True, text=True).stdout
+    G = {'body': enc, 'status': 200}; pg.route('**/raw.githubusercontent.com/**', lambda r: r.fulfill(status=G['status'], body=G['body'], content_type='text/plain', headers=CORS))
+    pg.click('#gSync'); pg.wait_for_timeout(500); d = get(pg, 'fk-data'); x = d['days'][D(0)]
+    check('aktuell' in pg.inner_text('#gStatus') and x.get('bb') == 90 and x.get('steps') == 9500 and 'stress' not in x, f'Garmin-Daten entschlüsselt und geprüft ({x})')
+    check(d['days'][D(0)]['hrv'] == 45 and 'hrv' not in d['days'][D(25)], 'HRV von Apple und Garmin nicht gemischt'); check(len(d['w']) == 1 and d['w'][0]['type'] == 'Laufen' and d['days'][D(1)]['wmin'] == 42, 'Garmin-Training übernommen')
+    pg.click('.tab[data-v=heute]'); pg.wait_for_timeout(300); check('Laufen' in pg.inner_text('#lastw') and '8.1 km' in pg.inner_text('#lastw') and 'Body Battery' in pg.inner_text('#stats'), 'Garmin-Training und Body Battery auf «Heute»')
+    G['body'] = enc.replace('"ct":"', '"ct":"AAAA'); pg.click('.tab[data-v=daten]'); pg.click('#gSync'); pg.wait_for_timeout(300); check('passen nicht zu diesem Gerät' in pg.inner_text('#gStatus') and get(pg, 'fk-data')['days'] == d['days'], 'fremde oder beschädigte Datei wird abgelehnt')
+    G['status'] = 404; n_err = len(errs); pg.click('#gSync'); pg.wait_for_timeout(300); check('Noch keine Garmin-Daten' in pg.inner_text('#gStatus'), 'fehlende Datei verständlich erklärt'); del errs[n_err:]
+    check('sync' not in json.dumps(list(json.load(open(bk)).keys())), 'Schlüssel steckt nicht in der Sicherung')
     # Service Worker: fremder Cache bleibt, Serverfehler ersetzt die App nicht
     class H2(H):
         bad = False
