@@ -191,6 +191,15 @@ with sync_playwright() as p:
     check('31:00' in pg.inner_text('#fcards') and 'bereits unter deiner Zielzeit' in pg.inner_text('#fcards'), 'eingetragene Zeit verbessert die Schätzung')
     pg.locator('#fp').scroll_into_view_if_needed(); bx = pg.locator('#fp').bounding_box(); pg.mouse.move(bx['x'] + 200, bx['y'] + 60); check('Ermüdung' in pg.inner_text('#fp-t'), 'Diagramm zeigt Werte beim Berühren')
     pg.screenshot(path=os.path.join(OUT, '5-form.png'), full_page=True)
+    # Linse ziehen
+    def drag(a, b, slow=True):
+        A, B = (pg.locator(f'.tab[data-v={v}]').bounding_box() for v in (a, b)); y = A['y'] + 25; pg.mouse.move(A['x'] + 30, y); pg.mouse.down()
+        for i in range(1, 11): pg.mouse.move(A['x'] + 30 + (B['x'] - A['x']) * i / 10, y); pg.wait_for_timeout(16)
+        if slow: pg.wait_for_timeout(120)
+    cur = lambda: pg.evaluate("document.querySelector('.tab[aria-current=page]').dataset.v")
+    drag('form', 'routen'); mid = pg.evaluate("[document.querySelector('#tabs').classList.contains('drag'),document.querySelector('.tab.on').dataset.v]"); pg.mouse.up(); pg.wait_for_timeout(700)
+    check(mid == [True, 'routen'] and cur() == 'routen' and pg.evaluate("Math.abs(document.querySelector('#lens').getBoundingClientRect().x-document.querySelector('.tab[data-v=routen]').getBoundingClientRect().x)") < 1, 'Linse lässt sich ziehen und rastet ein')
+    drag('routen', 'routen'); pg.mouse.up(); check(cur() == 'routen', 'kleine Bewegung wechselt nicht')
     # Trends: kompakt, Details auf Antippen
     pg.click('.tab[data-v=trends]'); pg.wait_for_timeout(300); n0 = pg.locator('.tdet').count(); pg.click('[data-tm=sleep]'); pg.wait_for_timeout(300)
     check(n0 == 0 and pg.locator('.tdet').count() == 1 and 'Nach Wochentag' in pg.inner_text('.tdet'), 'Trend öffnet Details')

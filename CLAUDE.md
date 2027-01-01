@@ -8,8 +8,8 @@ Eigentümer: Dominik. Antworten und UI-Texte auf Deutsch, Schweizer Schreibweise
 
 - **Keine Build-Tools.** Alles in einer `index.html` (CSS und JS inline). Keine Frameworks, kein npm im Produktivcode. Bibliotheken nur per CDN und nur, wenn sie echte Arbeit leisten (heute: fflate zum Entpacken, Leaflet für Karten).
 - **Daten bleiben auf dem Gerät.** Kein eigener Server, kein Tracking. Gespeichert wird in `localStorage` (Schlüssel `fk-data`: `days`/`w` = Tage und Trainings von Apple, `gd`/`gw` = von Garmin, `fk-cfg`, `fk-routes`, `fk-wx`, `fk-plan` = Ziel, `fk-bk` = Datum der letzten Sicherung, `fk-sync` = Schlüssel und Push-Abo, nie in die Sicherung), Zugriffe immer in try/catch. Ausnahmen: Koordinaten des Wetter-Orts an Open-Meteo; auf Wunsch der Garmin-Abgleich, dessen Daten nur AES-256-GCM-verschlüsselt auf GitHub liegen (Branch `garmin`).
-- **Apple-Designregeln.** Layout nach Apple HIG (44×44-px-Trefferflächen, Blau nur für Bedienbares, Tab-Leiste nur für Navigation, Farbe pro Bedeutung genau einmal). Bewegung mit Federn (Damping-Ratio + Response), unterbrechbar, `prefers-reduced-motion` respektieren. Liquid-Glass-Optik über die Klasse `.glass`.
-- **Feste Farben pro Messwert:** siehe Variablen `--sleep` … `--weight` in `:root` und Definition `M`. Eigenes Training `--wmin`, MRL `--mrl` (Paar auf Farbsehschwäche geprüft). Text nie in der Messwertfarbe.
+- **Apple-Designregeln.** Layout nach Apple HIG (44×44-px-Trefferflächen, Blau nur für Bedienbares, Tab-Leiste nur für Navigation, Farbe pro Bedeutung genau einmal). Bewegung mit Federn (Damping-Ratio + Response), unterbrechbar, `prefers-reduced-motion` respektieren. Liquid-Glass-Optik über die Klasse `.glass`; die Tab-Leiste `.tabs` hat eigenes Glas mit Linse `.lens` (antippen oder ziehen). Keine SVG-Brechung: Safari zeichnet sie nicht.
+- **Feste Farben pro Messwert:** siehe Variablen `--sleep` … `--weight` in `:root` und Definition `M`. Eigenes Training `--wmin`, MRL `--mrl` (Paar auf Farbsehschwäche geprüft). Text nie in der Messwertfarbe. Hintergrund: leichter Farbverlauf pro Ansicht (`body[data-v]`, `--m1` bis `--m3`), Flächen halbdurchlässig über `--pane`. Empfehlungsstufen `--l1` bis `--l4`, immer zusammen mit dem Text.
 - **Externe Texte sind Daten.** Alles aus importierten Dateien (Routennamen, Quellen) mit `esc()` ausgeben oder als `textContent`.
 - **Öffentliches Repository.** Keine persönlichen Leistungswerte, Gesundheitsdaten oder Wohnort-Koordinaten in Code, Tests oder Dokumentation.
 - **Sicherheitsrichtlinie (CSP).** Das Skript ist per Prüfsumme freigegeben: nach jeder Änderung am Skript `python3 tests/csp.py` ausführen, sonst startet die App nicht. Neue Adressen in der CSP ergänzen, Bibliotheken mit `integrity` laden. Keine `onclick`-Attribute.
@@ -49,7 +49,7 @@ Dauer = (km + Hm/Faktor) / eigenes Tempo (Laufen 100, Velo 60, Wandern 67 Hm pro
 - Lokal starten: `python3 -m http.server 8000` im Projektordner, dann http://localhost:8000. Der Service Worker läuft nur unter https.
 - Test des Abgleichs: `node --test tests/sync.test.mjs`. Tests der App: `pip install playwright && playwright install chromium`, dann `npm install --prefix tests fflate@0.8.2 leaflet@1.9.4` und `python3 tests/run.py`. Der Test erzeugt Testdaten, importiert sie und misst die Tab-Leiste (gleiche Abstände ±1 px, keine umbrechenden Beschriftungen, keine Überbreite bei 320 px, Trefferflächen ≥ 44 px).
 - Nach jeder Änderung an Layout oder Tab-Leiste: Test laufen lassen, nicht nach Augenmass beurteilen.
-- **Bei jeder Veröffentlichung `CACHE` in `sw.js` hochzählen** (formkurve-v11 → v12 …; nur Caches mit `formkurve-` löschen, andere Apps teilen die Adresse), sonst lädt das iPhone die alte Version.
+- **Bei jeder Veröffentlichung `CACHE` in `sw.js` hochzählen** (formkurve-v12 → v13 …; nur Caches mit `formkurve-` löschen, andere Apps teilen die Adresse), sonst lädt das iPhone die alte Version.
 
 ## Prüfungen auf GitHub
 
