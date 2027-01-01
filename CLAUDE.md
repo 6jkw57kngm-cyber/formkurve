@@ -49,7 +49,7 @@ Dauer = (km + Hm/Faktor) / eigenes Tempo (Laufen 100, Velo 60, Wandern 67 Hm pro
 - Lokal starten: `python3 -m http.server 8000` im Projektordner, dann http://localhost:8000. Der Service Worker läuft nur unter https.
 - Test des Abgleichs: `node --test tests/sync.test.mjs`. Tests der App: `pip install playwright && playwright install chromium`, dann `npm install --prefix tests fflate@0.8.2 leaflet@1.9.4` und `python3 tests/run.py`. Der Test erzeugt Testdaten, importiert sie und misst die Tab-Leiste (gleiche Abstände ±1 px, keine umbrechenden Beschriftungen, keine Überbreite bei 320 px, Trefferflächen ≥ 44 px).
 - Nach jeder Änderung an Layout oder Tab-Leiste: Test laufen lassen, nicht nach Augenmass beurteilen.
-- **Bei jeder Veröffentlichung `CACHE` in `sw.js` hochzählen** (formkurve-v17 → v18 …; nur Caches mit `formkurve-` löschen, andere Apps teilen die Adresse), sonst lädt das iPhone die alte Version.
+- **Bei jeder Veröffentlichung `CACHE` in `sw.js` hochzählen** (formkurve-v18 → v19 …; nur Caches mit `formkurve-` löschen, andere Apps teilen die Adresse), sonst lädt das iPhone die alte Version.
 
 ## Prüfungen auf GitHub
 
