@@ -265,13 +265,20 @@ with sync_playwright() as p:
     # Ski- und Velofahrten, die als Lauf gespeichert sind; doppelte Zeiten; Datumsfeld
     line = [[47.1 + i * .001, 9.5] for i in range(30)]
     rt = lambda i, n, km, hm, h, name: {'id': f'q{i}', 'name': name, 'sport': 'run', 'km': km, 'hm': hm, 'pts': line, 'ele': [], 'start': line[0], 'mid': line[15], 'end': line[-1], 'dates': [(NOW - dt.timedelta(days=n)).isoformat() + 'Z'], 'hrs': [h]}
-    pg = boot({D(i): full for i in range(0, 30)}); pg.evaluate("([r,t])=>{localStorage.setItem('fk-routes',JSON.stringify(r));const p=JSON.parse(localStorage.getItem('fk-plan'));p.tests=[t,t];localStorage.setItem('fk-plan',JSON.stringify(p))}", [[rt(1, 2, 42, 5200, 4, 'Laufen 42.0 km'), rt(2, 4, 30, 200, 1.2, 'Runde'), rt(3, 6, 9, 80, .9, 'Lauf')], {'date': D(8), 'sec': 3000, 'km': 9.18}]); pg.reload(); pg.wait_for_timeout(300)
-    rs = {r['id']: r for r in get(pg, 'fk-routes')}; check([rs[k]['sport'] for k in ('q1', 'q2', 'q3')] == ['ski', 'bike', 'run'] and rs['q1']['name'].startswith('Ski '), 'Ski- und Velofahrt nicht mehr als Lauf geführt')
+    pg = boot({D(i): full for i in range(0, 30)}); pg.evaluate("([r,t])=>{localStorage.setItem('fk-routes',JSON.stringify(r));const p=JSON.parse(localStorage.getItem('fk-plan'));p.tests=[t,t];localStorage.setItem('fk-plan',JSON.stringify(p))}", [[rt(1, 2, 42, 5200, 4, 'Laufen 42.0 km'), rt(2, 4, 30, 200, 1.2, 'Runde'), rt(3, 6, 9, 80, .9, 'Lauf'), {**rt(4, 3, 35, 300, 1.5, 'Velo 35.0 km'), 'sport': 'bike', 'guess': True, 'ele': [1800, 2400]}], {'date': D(8), 'sec': 3000, 'km': 9.18}]); pg.reload(); pg.wait_for_timeout(300)
+    rs = {r['id']: r for r in get(pg, 'fk-routes')}; check([rs[k]['sport'] for k in ('q1', 'q2', 'q3', 'q4')] == ['ski', 'bike', 'run', 'ski'] and rs['q1']['name'].startswith('Ski '), 'Ski- und Velofahrt nicht mehr als Lauf geführt')
     pg.click('.tab[data-v=form]'); pg.wait_for_timeout(300); big = pg.locator('#fcards .card').nth(1).locator('.big').inner_text(); check(big.startswith('50:00'), f'Schätzung ohne Skifahrt ({big[:5]})')
     pg.click('#v-form details summary'); check(pg.locator('.tests li').count() == 1, 'doppelte Zeit bereinigt')
     bxs = [pg.locator(f'#tform input[name={n}]').bounding_box() for n in ('t', 'km', 'd')]; cd = pg.locator('#fcards .card').nth(1).bounding_box(); check(len({b['height'] for b in bxs}) == 1 and bxs[2]['x'] + bxs[2]['width'] <= cd['x'] + cd['width'] - 15, 'Felder gleich hoch und innerhalb der Karte')
     bs = [pg.locator(f'#pcfg input[name={n}]').bounding_box() for n in ('goal', 'race', 'km')]; check(len({b['height'] for b in bs}) == 1 and len({round(b['x'] + b['width']) for b in bs}) == 1 and "date-and-time-value{text-align:right" in open(os.path.join(ROOT, 'index.html')).read(), 'Zieldatum wie die anderen Zeilen ausgerichtet')
     pg.click('[data-tdel]'); check(pg.locator('.tests li').count() == 0 and get(pg, 'fk-plan')['tests'] == [], 'eingetragene Zeit löschbar')
+    # Skifahren separat
+    sk = lambda n, hm: {'t': ms(n, 10), 'min': 240, 'type': 'Ski', 'km': 40, 'hm': hm}
+    pg = boot({**{D(i): {**full, 'wmin': 0} for i in range(0, 60)}, D(1): {**full, 'wmin': 280}}, w=[sk(1, 5000), sk(2, 4000), {'t': ms(1, 18), 'min': 40, 'type': 'Laufen', 'km': 7}])
+    t = pg.inner_text('#lastw'); check('Laufen' in t and 'Ski' not in t, 'letztes Training ohne Ski'); check(pg.locator('.week .ski').count() == 1 and pg.inner_text('#week').split('Min')[0].strip().endswith('40'), 'Woche zeigt Skitag separat, 40 Min Training')
+    pg.click('.tab[data-v=form]'); pg.wait_for_timeout(300); t = pg.inner_text('#ski'); check('2 Skitage' in t and "9’000" in t.replace("'", '’') and '8:00 h' in t and pg.locator('#kp path').count() == 2, 'Skikarte mit Saisonwerten')
+    pg.locator('#wp').focus(); pg.keyboard.press('ArrowLeft'); check(': 40 Min' in pg.inner_text('#wp-t'), 'Trainingswoche ohne Skiminuten')
+    check('Skitag am Wochenende' in onday(12, [sk(-1, 3000)]), 'nach Skitag keine Trainingsaufforderung')
     # Garmin direkt: verschlüsselte Datei
     import subprocess
     pg = boot({D(i): {'hrv': 90, 'steps': 1} for i in range(0, 30)}); pg.click('.tab[data-v=daten]'); check(not pg.is_visible('#gSync'), 'Abgleich erst nach der Einrichtung sichtbar'); pg.click('#gCode'); pg.wait_for_timeout(200); code = pg.input_value('#gCodeBox'); check(code.startswith('FK1.'), 'Einrichtungscode erstellt')

@@ -2,7 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fco3VxPptUvqQ5PWfkH7lSPF57KRAAXDWWrXgq5mixY=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vlC/stXjsE8CX0eUJeeLcOM+rxUT40vuTYGKGU5pnjY=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Persönliches Fitness-Dashboard mit Trends, Formkurve und Tagesempfehlung.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,7 +24,7 @@
   --ink:light-dark(#000,#fff);--ink2:light-dark(#636366,#a1a1a8);--line:light-dark(#c6c6c8,#38383a);--fill:light-dark(#e9e9ee,#2c2c2e);
   --press:light-dark(#e5e5ea,#2c2c2e);--accent:light-dark(#0062cc,#4da3ff);--accentbg:#0062cc;--danger:light-dark(#d70015,#ff6961);
   --glass:light-dark(rgba(255,255,255,.5),rgba(40,40,44,.5));--edge:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.22));--edge2:light-dark(rgba(255,255,255,.35),rgba(255,255,255,.06));
-  --sleep:#5e5ce6;--rhr:#ff2d55;--hrv:#bf5af2;--steps:#ff9500;--wmin:#1f9bd1;--mrl:#1d7a46;--bb:#0f9d8a;--score:#7d7aff;--stress:#a8690f;--vo2:#c2185b;--rkm:#3f6fd8;--kcal:#b58900;--weight:#8a6d5b}
+  --sleep:#5e5ce6;--rhr:#ff2d55;--hrv:#bf5af2;--steps:#ff9500;--wmin:#1f9bd1;--mrl:#1d7a46;--ski:#7a5cc0;--bb:#0f9d8a;--score:#7d7aff;--stress:#a8690f;--vo2:#c2185b;--rkm:#3f6fd8;--kcal:#b58900;--weight:#8a6d5b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip}
@@ -110,7 +110,7 @@ h1{margin:8px 4px 2px;font-size:34px;line-height:1.1;font-weight:700;letter-spac
 .verd{margin:10px 0;font-size:17px}.verd b{display:block;font-size:20px;letter-spacing:-.01em}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 0 12px;padding:0;list-style:none;text-align:center;font-size:13px;color:var(--ink2)}
 .week b{display:grid;place-items:center;width:36px;max-width:100%;aspect-ratio:1;margin:4px auto;border-radius:50%;background:var(--fill);color:var(--ink);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-.week .own b{background:#0f6f99;color:#fff}.week .mrl b{background:var(--mrl);color:#fff}.week .now{color:var(--ink);font-weight:600}.week .now b{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.week .own b{background:#0f6f99;color:#fff}.week .mrl b{background:var(--mrl);color:#fff}.week .ski b{background:var(--ski);color:#fff}.week .now{color:var(--ink);font-weight:600}.week .now b{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
 .leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;font-size:13px;color:var(--ink2)}.leg span{display:flex;align-items:center;gap:6px}
 .leg i{width:14px;height:0;border-top:2.5px solid;border-radius:2px}.leg i.sq{height:10px;width:10px;border:0;border-radius:3px}.leg i.da{border-top-style:dashed}.leg i.pt2{width:8px;height:8px;border:0;border-radius:50%}
 .plot{position:relative;height:170px;margin-top:10px;touch-action:pan-y}.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -437,7 +437,9 @@ if (!data || (data.sample && data.v !== 3)) { data = sample(); saveData(); }
 data.w ||= [];
 
 /* ---------- Auswertung ---------- */
-const val = (k, m) => { if (m === 'rkm') return dayKm()[k] ?? (data.days[k] ? 0 : null); const o = data.days[k]; return o && o[m] != null ? o[m] : (m === 'wmin' && o ? 0 : null); };
+const val = (k, m) => { if (m === 'rkm') return dayKm()[k] ?? (data.days[k] ? 0 : null); const o = data.days[k];
+  if (m === 'wmin' && o?.wmin && skiMin()[k]) return Math.max(0, o.wmin - Math.round(skiMin()[k])); // Skifahren zählt separat
+  return o && o[m] != null ? o[m] : (m === 'wmin' && o ? 0 : null); };
 const series = (m, n, from = 0) => Array.from({length:n}, (_, i) => val(key(daysAgo(from + n - 1 - i)), m));
 const avg = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((p, c) => p + c, 0) / v.length : null; };
 const sum = a => a.reduce((p, c) => p + (c || 0), 0);
@@ -839,7 +841,8 @@ const SP = {
 };
 /* Kein Mensch läuft so: über 18 km/h (Höhenmeter eingerechnet) oder über 3 km mit mehr als 120 Hm pro km. Meist Ski- oder Velofahrten ohne Sportart in der Datei. */
 const fakeRun = (km, hm, h) => h > 0 && km > 0 && ((km + (hm || 0) / 100) / h > 18 || (km > 3 && (hm || 0) / km > 120));
-const notRun = (km, hm) => (hm || 0) / km > 40 ? 'ski' : 'bike';
+/* Viele Höhenmeter oder im Winter oberhalb von 1300 m: Ski, sonst Velo */
+const notRun = r => r.hm / r.km > 40 || (r.ele.some(e => e > 1300) && r.dates.some(d => [10, 11, 0, 1, 2, 3].includes(new Date(d).getMonth()))) ? 'ski' : 'bike';
 const rad = x => x * Math.PI / 180;
 const hav = (a, b) => { const dLa = rad(b[0] - a[0]), dLo = rad(b[1] - a[1]); const h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLo / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(h)); };
 const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -865,7 +868,8 @@ let routes = store.get('fk-routes', null);
 if (!routes) { routes = sampleRoutes(); store.set('fk-routes', routes); }
 const saveRoutes = () => store.set('fk-routes', routes);
 { let n = 0; // früher importierte Ski- und Velofahrten, die als Lauf gespeichert sind, richtig einordnen
-  for (const r of routes) if (r.sport === 'run' && !r.ok && !r.sample && r.hrs.length && fakeRun(r.km, r.hm, median(r.hrs))) { r.sport = notRun(r.km, r.hm); r.guess = true; r.name = r.name.replace(/^Laufen /, SP[r.sport].n + ' '); n++; }
+  for (const r of routes) if (r.sport === 'run' && !r.ok && !r.sample && r.hrs.length && fakeRun(r.km, r.hm, median(r.hrs))) { r.sport = notRun(r); r.guess = true; r.name = r.name.replace(/^Laufen /, SP[r.sport].n + ' '); n++; }
+    else if (r.sport === 'bike' && r.guess && r.hrs.length && notRun(r) === 'ski') { r.sport = 'ski'; r.name = r.name.replace(/^Velo /, 'Ski '); n++; }
   if (n) saveRoutes(); }
 
 function parseGPX(text, file) {
@@ -902,7 +906,7 @@ function finishRoute(r) {
     if (r.hrs.length) { const v = r.km / r.hrs[0]; r.sport = v > 15 ? 'bike' : v > 6.5 ? 'run' : 'hike'; }
     else { r.sport = r.km > 25 ? 'bike' : 'run'; r.guess = true; }
   }
-  if (r.sport === 'run' && r.hrs.length && fakeRun(r.km, r.hm, median(r.hrs))) { r.sport = notRun(r.km, r.hm); r.guess = true; }
+  if (r.sport === 'run' && r.hrs.length && fakeRun(r.km, r.hm, median(r.hrs))) { r.sport = notRun(r); r.guess = true; }
   if (!r.name) r.name = `${SP[r.sport].n} ${fmt(r.km, 1)} km` + (r.dates.length ? ` · ${new Date(r.dates[0]).toLocaleDateString('de-CH', {day:'numeric', month:'short'})}` : '');
   return r;
 }
@@ -1230,7 +1234,14 @@ function workouts() {
 }
 function dayKm() { if (memo.km) return memo.km; const o = {}; for (const w of workouts()) if (w.type === 'Laufen' && w.km) { const k = key(new Date(w.t)); o[k] = (o[k] || 0) + w.km; } return memo.km = o; }
 const wname = w => w.mrl ? 'MRL-Training' : w.type;
-const real = w => w.type !== 'Gehen' && w.min >= 10;
+const real = w => w.type !== 'Gehen' && w.type !== 'Ski' && w.min >= 10;
+/* Skifahren (Piste) läuft separat. Langlauf und Skitouren zählen als Training. */
+function skiMin() { if (memo.sm) return memo.sm; const o = {}; for (const w of data.w) if (w.type === 'Ski') { const k = key(new Date(w.t)); o[k] = (o[k] || 0) + w.min; } return memo.sm = o; }
+function skiDays() {
+  const o = {}; for (const w of workouts()) if (w.type === 'Ski') { const k = key(new Date(w.t)), d = o[k] ||= {k, min:0, km:0, hm:0}; d.min += w.min; d.km += w.km || 0; d.hm += w.hm || 0; }
+  return Object.values(o).sort((a, b) => a.k.localeCompare(b.k));
+}
+const hmin = m => `${Math.floor(Math.round(m) / 60)}:${pad(Math.round(m) % 60)}`;
 const wday = t => { const k = key(new Date(t)), n = ddiff(k, key(new Date())); return n === 0 ? 'heute' : n === 1 ? 'gestern' : `${DOW[new Date(t).getDay()]}, ${nice(k).replace(/\.$/, '')}`; };
 function rate(w) {
   const grp = x => x.mrl ? 'mrl' : x.type, peers = workouts().filter(x => grp(x) === grp(w) && x.t < w.t && x.t > w.t - 150 * 864e5 && x.min >= 10).slice(-20);
@@ -1262,7 +1273,7 @@ function rate(w) {
   return R('Solides Training', 'Im Rahmen deiner üblichen Trainings.');
 }
 function renderLast() {
-  const ws = workouts(), w = [...ws].reverse().find(real) || ws[ws.length - 1], el = $('#lastw');
+  const ws = workouts().filter(w => w.type !== 'Ski'), w = [...ws].reverse().find(real) || ws[ws.length - 1], el = $('#lastw');
   if (!w) { const k = Object.keys(data.days).filter(k => data.days[k].wmin > 0).sort().pop();
     el.innerHTML = `<div class="wxh"><h3>Letztes Training</h3></div><p class="muted">${k ? `Am ${nice(k)} ${fmt(data.days[k].wmin)} Min. Details und Bewertung gibt es nach dem nächsten Import.` : 'Noch kein Training erfasst.'}</p><button class="txtbtn" data-goto="daten">Daten verbinden</button>`; return; }
   const r = rate(w);
@@ -1270,21 +1281,22 @@ function renderLast() {
     <p class="pt">${esc(wname(w))}</p><p class="verd"><b>${r.title}</b>${r.text}</p>
     <ul class="why">${r.rows.map(x => `<li><span>${x[0]}</span><span>${x[1]}</span></li>`).join('')}</ul>`;
 }
-function weekend() { const wd = (new Date().getDay() + 6) % 7, fri = key(daysAgo(wd - 4)); return {wd, done:wd >= 4 && workouts().some(w => real(w) && !w.mrl && key(new Date(w.t)) >= fri)}; }
+function weekend() { const wd = (new Date().getDay() + 6) % 7, fri = key(daysAgo(wd - 4)); const on = f => wd >= 4 && workouts().some(w => f(w) && key(new Date(w.t)) >= fri); return {wd, done:on(w => real(w) && !w.mrl), ski:on(w => w.type === 'Ski')}; }
 function renderWeek(lvl) {
-  const {wd, done} = weekend(), ws = workouts(), names = ['Mo','Di','Mi','Do','Fr','Sa','So'];
+  const {wd, done, ski} = weekend(), sk = Object.fromEntries(skiDays().map(d => [d.k, d.min])), ws = workouts(), names = ['Mo','Di','Mi','Do','Fr','Sa','So'];
   const cells = names.map((n, i) => { const k = key(daysAgo(wd - i)), x = ws.filter(w => real(w) && key(new Date(w.t)) === k), min = x.reduce((p, w) => p + w.min, 0) || (val(k, 'wmin') || 0);
-    return {n, i, min, c:x.some(w => w.mrl) ? 'mrl' : min >= 10 ? 'own' : ''}; });
+    return {n, i, min, ski:sk[k] || 0, c:x.some(w => w.mrl) ? 'mrl' : min >= 10 ? 'own' : sk[k] ? 'ski' : ''}; });
   const last = Object.keys(data.days).sort().pop(), old = last && last < key(daysAgo(1)), total = cells.reduce((p, c) => p + c.min, 0);
   const how = lvl === 1 ? 'Deine Werte sprechen heute für Erholung: ein Spaziergang genügt.' : lvl === 2 ? 'Heute passt etwas Lockeres, 30 bis 45 Minuten.' : lvl === 4 ? 'Du bist gut erholt: Heute darf es länger oder schneller sein.' : 'Unten findest du eine passende Route.';
   let t, x;
-  if (wd >= 4 && !done) { t = wd === 6 ? 'Heute ist die letzte Gelegenheit in dieser Woche' : wd === 5 ? 'Zeit für dein Wochenendtraining' : 'Das Wochenende steht an: Zeit für dein Training'; x = how; }
+  if (wd >= 4 && !done && ski) { t = 'Skitag am Wochenende'; x = 'Ein zusätzliches Training ist nicht nötig. Achte auf genug Erholung.'; }
+  else if (wd >= 4 && !done) { t = wd === 6 ? 'Heute ist die letzte Gelegenheit in dieser Woche' : wd === 5 ? 'Zeit für dein Wochenendtraining' : 'Das Wochenende steht an: Zeit für dein Training'; x = how; }
   else if (wd >= 4) { t = 'Wochenendtraining erledigt'; x = wd < 6 ? 'Ein zweites lockeres Training ist ein Bonus.' : 'Gute Woche.'; }
   else if (wd === 0) { t = 'Heute ist MRL-Training'; x = 'Montag 20:30 bis 22:00. Ausfälle stehen auf mr-loehningen.ch.'; }
   else { t = cells[0].c === 'mrl' ? 'MRL-Training erledigt' : 'Nächstes Training am Wochenende'; x = 'Dein eigenes Training ist für Freitag, Samstag oder Sonntag vorgesehen.'; }
   $('#week').innerHTML = `<div class="wxh"><h3>Diese Woche</h3><span class="per">${fmt(total)} Min</span></div>
-    <ul class="week">${cells.map(c => `<li class="${c.c}${c.i === wd ? ' now' : ''}" aria-label="${DOW[(c.i + 1) % 7]}: ${c.min ? fmt(c.min) + ' Minuten' + (c.c === 'mrl' ? ', MRL-Training' : '') : 'kein Training'}">${c.n}<b>${c.min >= 1 ? fmt(c.min) : ''}</b></li>`).join('')}</ul>
-    <p class="leg"><span><i class="sq" style="background:#0f6f99"></i>eigenes Training</span><span><i class="sq" style="background:var(--mrl)"></i>MRL</span></p>
+    <ul class="week">${cells.map(c => `<li class="${c.c}${c.i === wd ? ' now' : ''}" aria-label="${DOW[(c.i + 1) % 7]}: ${c.min ? fmt(c.min) + ' Minuten' + (c.c === 'mrl' ? ', MRL-Training' : '') : c.ski ? 'Skifahren, ' + fmt(c.ski) + ' Minuten' : 'kein Training'}">${c.n}<b>${c.min >= 1 ? fmt(c.min) : c.ski ? 'Ski' : ''}</b></li>`).join('')}</ul>
+    <p class="leg"><span><i class="sq" style="background:#0f6f99"></i>eigenes Training</span><span><i class="sq" style="background:var(--mrl)"></i>MRL</span>${cells.some(c => c.ski) ? '<span><i class="sq" style="background:var(--ski)"></i>Ski</span>' : ''}</p>
     <p class="verd" style="margin-bottom:0"><b>${t}</b>${x}</p>${old && !data.sample ? `<p class="note">Stand der Daten: ${nice(last).replace(/\.$/, '')}.</p>` : ''}`;
 }
 
@@ -1303,7 +1315,7 @@ function formCurve() {
   const ks = Object.keys(data.days).sort(), ws = workouts(), first = [ks[0], ws[0] && key(new Date(ws[0].t))].filter(Boolean).sort()[0], today = key(new Date());
   const end = [ks[ks.length - 1], ws.length && key(new Date(ws[ws.length - 1].t))].filter(Boolean).sort().pop(); if (!first) return memo.f = null;
   const mh = median(ws.filter(w => w.hr && real(w)).map(w => w.hr)), L = {};
-  for (const w of ws) { const k = key(new Date(w.t)), f = w.type === 'Gehen' || w.type === 'Ski' ? .5 : w.hr && mh ? Math.min(1.6, Math.max(.6, (w.hr / mh) ** 2)) : 1; L[k] = (L[k] || 0) + w.min * f; }
+  for (const w of ws) { if (w.type === 'Ski') continue; const k = key(new Date(w.t)), f = w.type === 'Gehen' ? .5 : w.hr && mh ? Math.min(1.6, Math.max(.6, (w.hr / mh) ** 2)) : 1; L[k] = (L[k] || 0) + w.min * f; }
   const n = ddiff(first, end > today ? today : end) + 1, load = Array.from({length:n}, (_, i) => { const k = dadd(first, i); return L[k] ?? (val(k, 'wmin') || 0); });
   const a = 1 - Math.exp(-1 / 42), b = 1 - Math.exp(-1 / 7), s0 = sum(load.slice(0, 28)) / Math.min(28, n); let c = s0, t = s0; const fit = {}, fat = {};
   load.forEach((x, i) => { c += (x - c) * a; t += (x - t) * b; const k = dadd(first, i); fit[k] = c * 7; fat[k] = t * 7; });
@@ -1326,7 +1338,7 @@ function renderForm() {
   const p = raceTimes(), cur = bestAt(p, today), prev = bestAt(p, dadd(today, -42)), left = ddiff(today, plan.race), gap = cur && cur - plan.goal;
   const axis = `<div class="axis"><span>${nice(from)}</span><span style="margin-right:46px">heute</span></div>`;
   const txt = cur == null ? 'Dafür braucht es einen Lauf ab 3 km in den letzten sechs Wochen oder eine eingetragene Zeit.' : gap <= 0 ? 'Damit liegst du bereits unter deiner Zielzeit.' : `Noch ${tf(gap)} bis zum Ziel.${prev && Math.abs(prev - cur) >= 5 ? ` ${tf(Math.abs(prev - cur))} ${prev > cur ? 'schneller' : 'langsamer'} als vor sechs Wochen.` : ''}`;
-  const WN = 10, wd = (new Date().getDay() + 6) % 7, wk = Array.from({length:WN}, (_, i) => { const a = key(daysAgo(wd + (WN - 1 - i) * 7)), b = dadd(a, 6); let mrl = 0, own = 0, all = 0; for (const w of workouts()) { const k = key(new Date(w.t)); if (k >= a && k <= b) w.mrl ? mrl += w.min : own += w.min; } for (let j = 0; j < 7; j++) all += val(dadd(a, j), 'wmin') || 0; return {a, mrl, own:Math.max(own, all - mrl)}; });
+  const WN = 10, wd = (new Date().getDay() + 6) % 7, wk = Array.from({length:WN}, (_, i) => { const a = key(daysAgo(wd + (WN - 1 - i) * 7)), b = dadd(a, 6); let mrl = 0, own = 0, all = 0; for (const w of workouts()) { const k = key(new Date(w.t)); if (w.type !== 'Ski' && k >= a && k <= b) w.mrl ? mrl += w.min : own += w.min; } for (let j = 0; j < 7; j++) all += val(dadd(a, j), 'wmin') || 0; return {a, mrl, own:Math.max(own, all - mrl)}; });
   $('#fcards').innerHTML = `<div class="card"><h2>${head}</h2><p class="big">${now == null ? '–' : fmt(now)} <small>Min pro Woche${ch == null ? '' : ` · ${ch > 0 ? '+' : ''}${ch} % in 4 Wochen`}</small></p>
       ${tired > 1.5 ? '<p class="muted">Deine letzten Tage waren deutlich strenger als üblich. Plane Erholung ein.</p>' : ''}
       ${plotHTML('fp', `Trainingsform über ${n} Tage`, axis)}
@@ -1341,18 +1353,34 @@ function renderForm() {
         ${plan.tests.length ? `<ul class="tests">${plan.tests.map((x, i) => `<li><span>${nice(x.date)} · ${tf(x.sec)} · ${fmt(x.km, 2)} km</span><button type="button" class="txtbtn bad" style="margin:0" data-tdel="${i}" aria-label="Zeit vom ${nice(x.date)} löschen">Löschen</button></li>`).join('')}</ul>` : ''}</details><p class="status" style="margin:0" id="tstatus" role="status"></p></div>
     <div class="card"><h2>Trainingswochen</h2><p class="muted" style="margin-top:2px">Ø ${fmt(wk.slice(0, -1).reduce((q, w) => q + w.mrl + w.own, 0) / (WN - 1))} Min pro Woche in den letzten neun Wochen</p>
       ${plotHTML('wp', 'Trainingsminuten pro Woche, zehn Wochen', `<div class="axis"><span>${nice(wk[0].a)}</span><span style="margin-right:46px">diese Woche</span></div>`)}
-      <p class="leg"><span><i class="sq" style="background:var(--wmin)"></i>eigenes Training</span><span><i class="sq" style="background:var(--mrl)"></i>MRL</span></p></div>`;
+      <p class="leg"><span><i class="sq" style="background:var(--wmin)"></i>eigenes Training</span><span><i class="sq" style="background:var(--mrl)"></i>MRL</span></p></div>${skiCard()}`;
   const hint = 'Diagramm berühren zeigt einzelne Tage.', at = o => Array.from({length:n}, (_, i) => o?.[D(i)] ?? null);
   const a = at(f?.fit), b = at(f?.fat); plot('fp', {n, zero:true, lines:[{v:b, c:'var(--ink2)', da:true, w:1.25}, {v:a, c:'var(--wmin)'}], fy:v => fmt(v), hint, tip:i => `${nice(D(i))}: Form ${fmt(a[i])}, Ermüdung ${fmt(b[i])} Min/Woche`});
   const best = Array.from({length:n}, (_, i) => bestAt(p, D(i))), by = {}; for (const x of p) { const i = ddiff(from, x.k); if (i >= 0 && i < n) by[i] = Math.min(by[i] ?? 1e9, x.s); }
   const cap = Math.max(plan.goal, ...best.filter(Boolean)) * 1.12;   // sehr langsame Läufe sollen die Skala nicht sprengen
   plot('rp', {n, inv:true, goal:{v:plan.goal, t:tf(plan.goal)}, lines:[{v:best, c:'var(--wmin)'}], dots:Object.entries(by).filter(x => x[1] <= cap).map(([i, v]) => [+i, v, 'color-mix(in srgb,var(--wmin) 45%,var(--card))']), fy:tf, hint, tip:i => `${nice(D(i))}: ${best[i] ? 'Schätzung ' + tf(best[i]) : 'keine Schätzung'}${by[i] ? `, Lauf entspricht ${tf(by[i])}` : ''}`});
   plot('wp', {n:WN, zero:true, bars:wk.map(w => [{v:w.own, c:'var(--wmin)'}, {v:w.mrl, c:'var(--mrl)'}]), fy:v => fmt(v), hint:'Diagramm berühren zeigt einzelne Wochen.', tip:i => `Woche ab ${nice(wk[i].a)}: ${fmt(wk[i].own + wk[i].mrl)} Min, davon MRL ${fmt(wk[i].mrl)}`});
+  drawSki();
   $('#pcfg').innerHTML = `<label class="row">Name<input class="srch r" name="name" value="${esc(plan.name)}"></label>
     <label class="row">Zielzeit<input class="srch r" name="goal" value="${tf(plan.goal)}" inputmode="text"></label>
     <label class="row">Zieldatum<input class="srch r" name="race" type="date" value="${plan.race}"></label>
     <label class="row">Distanz km<input class="srch r" name="km" value="${fmt(plan.km, 2)}" inputmode="decimal"></label>
     <label class="row">Höhenmeter<input class="srch r" name="hm" value="${plan.hm}" inputmode="numeric"></label>`;
+}
+/* Skifahren: Saison ab 1. Oktober */
+function skiSeason() { const d = new Date(), y = d.getFullYear() - (d.getMonth() < 9 ? 1 : 0), all = skiDays(), s = all.filter(x => x.k >= `${y}-10-01`); return {y, s, all}; }
+function skiCard() {
+  const {y, s, all} = skiSeason(); if (!all.length) return '';
+  const T = f => s.reduce((p, d) => p + d[f], 0), l = all[all.length - 1];
+  return `<div class="card" id="ski"><h2>Skifahren</h2><p class="big">${s.length} <small>${s.length === 1 ? 'Skitag' : 'Skitage'} · Saison ${y}/${pad((y + 1) % 100)}</small></p>
+    <div class="facts"><div><b>${fmt(T('hm'))}</b>Höhenmeter</div><div><b>${fmt(T('km'))}</b>km</div><div><b>${hmin(T('min'))} h</b>in Bewegung</div></div>
+    ${s.length > 1 ? plotHTML('kp', 'Höhenmeter pro Skitag', `<div class="axis"><span>${nice(s.slice(-12)[0].k)}</span><span style="margin-right:46px">${nice(l.k)}</span></div>`) : ''}
+    <p class="muted">Letzter Skitag: ${nice(l.k).replace(/\.$/, '')}, ${fmt(l.hm)} Hm, ${fmt(l.km)} km, ${hmin(l.min)} h.</p>
+    <p class="note">Je nach Aufzeichnung sind Liftfahrten enthalten. Skifahren zählt nicht zu Training und Form.</p></div>`;
+}
+function drawSki() {
+  const d = skiSeason().s.slice(-12); if (d.length < 2) return;
+  plot('kp', {n:d.length, zero:true, bars:d.map(x => [{v:x.hm, c:'var(--ski)'}]), fy:v => fmt(v), hint:'Höhenmeter pro Skitag. Berühren zeigt Details.', tip:i => `${nice(d[i].k)}: ${fmt(d[i].hm)} Hm, ${fmt(d[i].km)} km, ${hmin(d[i].min)} h`});
 }
 $('#frange').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; cfg.frange = +b.dataset.r; saveCfg(); renderForm(); });
 $('#pcfg').addEventListener('change', e => {

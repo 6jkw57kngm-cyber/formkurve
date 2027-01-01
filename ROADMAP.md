@@ -16,7 +16,7 @@
 ## Als Nächstes
 - [ ] Nach zwei Wochen mit echten Garmin-Daten: Bewertung und Empfehlung justieren
 - [ ] Garmin-Aktivitäten als FIT-Datei holen, damit Routen automatisch in die Bibliothek kommen
-- [ ] Ski-Tracking
+- [ ] Ski-Tracking ausbauen (Pisten- und Skigebietsdaten); Skitage werden bereits separat angezeigt
 - [ ] Routentyp (Rundkurs/Strecke) erkennen, Lieblingsrouten markieren, Wetter in die Routenwahl einbeziehen
 
 ## Später prüfen
