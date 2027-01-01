@@ -1,0 +1,72 @@
+name: Prüfung
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '41 3 * * 1'   # wöchentlich, damit neue Regeln greifen
+permissions:
+  contents: read
+concurrency:
+  group: pruefung-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    name: App und Abgleich testen
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Abgleich
+        run: node --test tests/sync.test.mjs
+      - name: Testwerkzeuge installieren
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/pip" install -q --disable-pip-version-check playwright==1.66.1 pillow
+          "$RUNNER_TEMP/v/bin/playwright" install --with-deps chromium
+          npm install --prefix tests --no-save --ignore-scripts --no-audit --no-fund fflate@0.8.2 leaflet@1.9.4
+      - name: App
+        run: '"$RUNNER_TEMP/v/bin/python" tests/run.py'
+  codeql:
+    name: CodeQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          languages: javascript-typescript
+          build-mode: none
+          queries: security-extended
+          config: |
+            paths: [index.html, sw.js, sync]
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          category: /language:javascript-typescript
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Sicherheit und Geheimnisse
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/bin/pip" install -q --disable-pip-version-check 'semgrep==1.190.0'
+          "$RUNNER_TEMP/v/bin/semgrep" scan --config p/javascript --config p/security-audit --config p/secrets --config p/github-actions \
+            --metrics=off --disable-version-check --error --strict --exclude tests .

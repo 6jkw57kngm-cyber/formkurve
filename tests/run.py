@@ -229,7 +229,7 @@ with sync_playwright() as p:
     pg = boot({D(1): full}); pg.evaluate("localStorage.setItem('fk-routes','[]')"); pg.reload(); pg.wait_for_timeout(300)
     pg.evaluate("()=>{for(const n of [50000,500,10])try{for(let i=0;;i++)localStorage.setItem('x'+n+'_'+i,'a'.repeat(n))}catch{}}"); before = get(pg, 'fk-data')
     pg.click('.tab[data-v=daten]'); pg.set_input_files('#fExport', os.path.join(FX, 'Export.zip')); pg.wait_for_timeout(2500)
-    check(get(pg, 'fk-data')['days'] == before['days'] and 'voll' in pg.inner_text('#status'), f'voller Speicher wird beim Health-Import gemeldet ({pg.inner_text("#status")})')
+    check(get(pg, 'fk-routes') == [] and get(pg, 'fk-data')['days'] == before['days'] and 'voll' in pg.inner_text('#status'), f'voller Speicher wird beim Health-Import gemeldet ({pg.inner_text("#status")})')
     # Sicherung
     pg = boot({D(i): full for i in range(1, 40)}); pg.click('.tab[data-v=routen]'); pg.set_input_files('#fGpx', os.path.join(FX, 'komoot.gpx')); pg.wait_for_timeout(400)
     pg.click('.tab[data-v=daten]'); pg.evaluate("Object.defineProperty(navigator,'canShare',{value:undefined,configurable:true})")
@@ -286,15 +286,29 @@ with sync_playwright() as p:
     g = {'t': ms(0, 9), 'days': {D(i): {'steps': 9500, 'kcal': 0, 'rhr': 49, 'hrv': 45 + i % 3, 'bb': 90, 'score': 81, 'sleep': 7.4, 'stress': '<b>'} for i in range(0, 20)}, 'acts': [{'id': 5, 't': ms(1, 18), 'type': 'trail_running', 'min': 42, 'km': 8.1, 'hr': 151}, {'t': 'x', 'min': 5, 'type': X1}]}
     enc = subprocess.run(['node', '--input-type=module', '-e', "import {readCode,seal} from '%s/sync/abgleich.mjs';console.log(JSON.stringify(await seal(readCode(process.argv[1]).k,JSON.parse(process.argv[2]))))" % ROOT, code, json.dumps(g)], capture_output=True, text=True).stdout
     G = {'body': enc, 'status': 200}; pg.route('**/raw.githubusercontent.com/**', lambda r: r.fulfill(status=G['status'], body=G['body'], content_type='text/plain', headers=CORS))
-    pg.click('#gSync'); pg.wait_for_timeout(500); d = get(pg, 'fk-data'); x = d['days'][D(0)]
-    check('aktuell' in pg.inner_text('#gStatus') and x.get('bb') == 90 and x.get('steps') == 9500 and 'stress' not in x, f'Garmin-Daten entschlüsselt und geprüft ({x})')
-    check(d['days'][D(3)]['steps'] == 12000 and d['days'][D(3)]['rhr'] == 55 and d['days'][D(3)]['sleep'] == 7.4 and 'kcal' not in d['days'][D(0)], 'Apple hat Vorrang, Garmin füllt nur Lücken'); check(d['days'][D(0)]['hrv'] == 45, 'HRV von Garmin, solange keine aktuellen Apple-Werte da sind'); check(len(d['w']) == 1 and d['w'][0]['type'] == 'Laufen' and d['days'][D(1)]['wmin'] == 42, 'Garmin-Training übernommen')
-    pg.click('.tab[data-v=heute]'); pg.wait_for_timeout(300); check('Laufen' in pg.inner_text('#lastw') and '8.1 km' in pg.inner_text('#lastw') and 'Body Battery' not in pg.inner_text('#stats'), 'Garmin-Training ja, Garmin-Werte nicht auf «Heute»')
-    pg.click('.tab[data-v=daten]'); pg.set_input_files('#fShortcut', {'name': 'g.txt', 'mimeType': 'text/plain', 'buffer': f'Herzfrequenzvariabilität;62;ms;{D(1)}T03:00:00{Z};{D(1)}T03:01:00{Z};Watch\nSchritte;7000;count;{D(1)}T08:00:00{Z};{D(1)}T09:00:00{Z};Watch'.encode()}); pg.wait_for_timeout(300); d2 = get(pg, 'fk-data')['days']
-    check(d2[D(1)]['hrv'] == 62 and 'hrv' not in d2[D(0)] and d2[D(1)]['steps'] == 7000, 'Apple-Import ersetzt Garmin-Werte, HRV nicht gemischt')
-    pg.evaluate("localStorage.setItem('fk-data',JSON.stringify({...JSON.parse(localStorage.getItem('fk-data')),g:1}))"); pg.reload(); pg.wait_for_timeout(300); pg.click('.tab[data-v=daten]'); pg.click('#gSync'); pg.wait_for_timeout(400); d3 = get(pg, 'fk-data')['days']; check(d3[D(1)]['hrv'] == 62 and d3[D(1)]['steps'] == 7000 and 'hrv' not in d3[D(0)], 'nächster Garmin-Abgleich lässt Apple-Werte stehen'); d = get(pg, 'fk-data')
-    pg2 = boot({D(0): {'steps': 9, 'kcal': 0, 'hrv': 40, 'g': 1}}); pg2.evaluate("0"); pg2.click('.tab[data-v=daten]'); check(pg2.locator('[data-m=bb].sw:checked').count() == 0, 'Garmin-Werte standardmässig ausgeschaltet')
-    G['body'] = enc.replace('"ct":"', '"ct":"AAAA'); pg.click('.tab[data-v=daten]'); pg.click('#gSync'); pg.wait_for_timeout(300); check('passen nicht zu diesem Gerät' in pg.inner_text('#gStatus') and get(pg, 'fk-data')['days'] == d['days'], 'fremde oder beschädigte Datei wird abgelehnt')
+    pg.click('#gSync'); pg.wait_for_timeout(500); d = get(pg, 'fk-data'); x = d['gd'][D(0)]
+    check('aktuell' in pg.inner_text('#gStatus') and x.get('bb') == 90 and x.get('steps') == 9500 and 'stress' not in x and 'kcal' not in x, f'Garmin-Daten entschlüsselt und geprüft ({x})')
+    check(d['days'][D(3)] == {'steps': 12000, 'rhr': 55} and len(d['gw']) == 1 and d['gw'][0]['type'] == 'Laufen' and d['w'] == [], 'Garmin getrennt von Apple gespeichert')
+    pg.click('.tab[data-v=heute]'); pg.wait_for_timeout(300); st = pg.inner_text('#stats'); check('8.1 km' in pg.inner_text('#lastw') and 'Body Battery' not in st and '45\nms' in st.replace('ms', '\nms').replace('\n\n', '\n'), 'Garmin-Training und HRV, aber keine reinen Garmin-Werte auf «Heute»')
+    pg.click('.tab[data-v=daten]'); pg.set_input_files('#fShortcut', {'name': 'g.txt', 'mimeType': 'text/plain', 'buffer': f'Herzfrequenzvariabilität;62;ms;{D(0)}T03:00:00{Z};{D(0)}T03:01:00{Z};Watch\nSchritte;7000;count;{D(0)}T08:00:00{Z};{D(0)}T09:00:00{Z};Watch'.encode()}); pg.wait_for_timeout(300)
+    def stat(pg, name): pg.click('.tab[data-v=heute]'); pg.wait_for_timeout(200); return next(x.inner_text().replace('\n', ' ') for x in pg.locator('.stat').all() if x.inner_text().startswith(name))
+    check('62' in stat(pg, 'HRV') and "7" in stat(pg, 'Schritte') and '9' not in stat(pg, 'Schritte'), 'Apple-Werte haben Vorrang')
+    pg.evaluate("localStorage.setItem('fk-data',JSON.stringify({...JSON.parse(localStorage.getItem('fk-data')),g:1}))"); pg.reload(); pg.wait_for_timeout(300); pg.click('.tab[data-v=daten]'); pg.click('#gSync'); pg.wait_for_timeout(400); check('62' in stat(pg, 'HRV') and '9' not in stat(pg, 'Schritte'), 'nächster Garmin-Abgleich lässt Apple-Werte stehen'); d = get(pg, 'fk-data')
+    # Bestehende, gemischte Daten werden getrennt
+    old = {**{D(i): {'hrv': 60, 'rhr': 50} for i in range(8, 40)}, **{D(i): {'hrv': 40, 'rhr': 50, 'steps': 5, 'kcal': 0, 'wmin': 300, 'g': 1} for i in range(0, 8)}}
+    pg2 = boot(old, v=3, w=[{'t': ms(2, 18), 'min': 45, 'type': 'Laufen', 'km': 8, 'g': 1}]); d2 = get(pg2, 'fk-data'); check(d2['v'] == 5 and 'hrv' not in json.dumps(d2['days'].get(D(0), {})) and d2['gd'][D(0)]['hrv'] == 40 and len(d2['gw']) == 1, 'gemischte Altdaten nach Quelle getrennt')
+    check('keine Daten' in stat(pg2, 'HRV') and 'unter deinem Normalbereich' not in pg2.inner_text('#ready'), 'HRV nie gemischt, auch nicht bei Altdaten')
+    pg2.click('.tab[data-v=daten]'); check(pg2.locator('[data-m=bb].sw:checked').count() == 0, 'reine Garmin-Werte standardmässig ausgeschaltet')
+    # Reihenfolge Kurzbefehl, Garmin, Export: am Schluss gelten die Apple-Angaben
+    tt = today - dt.timedelta(days=5)
+    pg3 = boot({D(9): {'rhr': 50}}); pg3.evaluate("g=>{const d=JSON.parse(localStorage.getItem('fk-data'));d.v=5;d.gd={};d.gw=g;localStorage.setItem('fk-data',JSON.stringify(d))}", [{'t': ms(5, 7), 'min': 300, 'type': 'Laufen', 'km': 9.5, 'hr': 171}]); pg3.reload(); pg3.wait_for_timeout(300); pg3.click('.tab[data-v=daten]')
+    pg3.set_input_files('#fShortcut', {'name': 'g.txt', 'mimeType': 'text/plain', 'buffer': f'Training;;;{D(5)}T07:00:00{Z};{D(5)}T07:40:00{Z};Watch'.encode()}); pg3.wait_for_timeout(300); pg3.set_input_files('#fExport', os.path.join(FX, 'Export.zip')); pg3.wait_for_timeout(2500)
+    w5 = [w for w in get(pg3, 'fk-data')['w'] if abs(w['t'] - ms(5, 7)) < 1000]; check(len(w5) == 1 and w5[0]['type'] == 'Laufen' and w5[0]['km'] == 6 and w5[0]['hr'] == 148 and get(pg3, 'fk-data')['days'][D(5)]['wmin'] == 40, f'Apple-Training gewinnt ({w5})')
+    # Sportarten aus dem Kurzbefehl, Training aus anderer Zeitzone
+    pg3.set_input_files('#fShortcut', {'name': 'g.txt', 'mimeType': 'text/plain', 'buffer': f'Training;Abfahrtsski;;{D(1)}T10:00:00{Z};{D(1)}T13:00:00{Z};Watch\nTraining;Laufen;;{D(3)}T20:00:00-05:00;{D(3)}T21:00:00-05:00;Watch'.encode()}); pg3.wait_for_timeout(300); d3 = get(pg3, 'fk-data')
+    check(any(w['type'] == 'Ski' for w in d3['w']) and 'wmin' not in d3['days'].get(D(3), {}) and d3['days'][D(2)]['wmin'] == 60, 'Abfahrtsski erkannt, Training aus anderer Zeitzone nur an einem Tag')
+    check(pg3.evaluate("async()=>{document.querySelector('.tab[data-v=heute]').click();await new Promise(r=>setTimeout(r,200));const r=await (await caches.open('formkurve-stand')).match('./letztes-training');return r&&r.text()}") == D(1), 'Service Worker kennt das Datum des letzten Trainings')
+    G['body'] = enc.replace('"ct":"', '"ct":"AAAA'); pg.click('.tab[data-v=daten]'); pg.click('#gSync'); pg.wait_for_timeout(300); check('passen nicht zu diesem Gerät' in pg.inner_text('#gStatus') and get(pg, 'fk-data')['gd'] == d['gd'], 'fremde oder beschädigte Datei wird abgelehnt')
     G['status'] = 404; n_err = len(errs); pg.click('#gSync'); pg.wait_for_timeout(300); check('Noch keine Garmin-Daten' in pg.inner_text('#gStatus'), 'fehlende Datei verständlich erklärt'); del errs[n_err:]
     check('sync' not in json.dumps(list(json.load(open(bk)).keys())), 'Schlüssel steckt nicht in der Sicherung')
     # Service Worker: fremder Cache bleibt, Serverfehler ersetzt die App nicht
@@ -308,6 +322,7 @@ with sync_playwright() as p:
     V = f'http://127.0.0.1:{s2.server_address[1]}/'; c = b.new_context(); pg = c.new_page(); pg.goto(V + 'README.md')
     pg.evaluate("Promise.all(['jassrunde-9','formkurve-v4'].map(n=>caches.open(n)))"); pg.evaluate("navigator.serviceWorker.register('/sw.js').then(()=>navigator.serviceWorker.ready)"); pg.wait_for_timeout(2500)
     ks = pg.evaluate('caches.keys()'); check('jassrunde-9' in ks and 'formkurve-v4' not in ks, f'Service Worker löscht nur eigene alte Caches ({ks})')
+    check('formkurve-stand' in pg.evaluate("caches.open('formkurve-stand').then(()=>navigator.serviceWorker.getRegistration()).then(r=>r.update()).then(()=>caches.keys())"), 'Trainingsdatum bleibt bei Updates erhalten')
     H2.bad = True; pg.goto(V); check('Formkurve' == pg.title(), 'App startet trotz Serverfehler aus dem Cache'); s2.shutdown(); s2.server_close()
     pg.goto(V); check('Formkurve' == pg.title(), 'App startet offline')
     check(not errs, f'keine JavaScript- oder CSP-Fehler {errs}')
