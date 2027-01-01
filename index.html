@@ -2,7 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vlC/stXjsE8CX0eUJeeLcOM+rxUT40vuTYGKGU5pnjY=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G6tE/Poo2+WhSTZiQS/LqaWtjbChysPrA1lJTlBfafE=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Persönliches Fitness-Dashboard mit Trends, Formkurve und Tagesempfehlung.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -254,7 +254,7 @@ code{font:14px ui-monospace,Menlo,monospace;background:var(--fill);padding:1px 5
   <section class="view" id="v-daten" hidden>
     <h1>Daten</h1>
     <p class="sub" id="datastate"></p>
-    <p class="sample" id="fixNote" hidden>Neu gibt es Details und Bewertungen zu Trainings. Richte Garmin direkt ein oder importiere den Apple-Health-Export einmal neu, damit auch ältere Trainings erscheinen.</p>
+    <p class="sample" id="fixNote" hidden>Importiere den Apple-Health-Export einmal neu, damit die Werte deiner Apple Watch und alle Trainings vollständig sind.</p>
 
     <p class="sec">Garmin direkt</p>
     <div class="group">
@@ -389,7 +389,7 @@ const M = {
   kcal:{n:'Aktivkalorien', u:'kcal', c:'var(--kcal)', good:0, dec:0, zero:true},
   weight:{n:'Gewicht', u:'kg', c:'var(--weight)', good:0, dec:1, zero:false, rare:true}
 };
-const MK = Object.keys(M), BASIC = ['sleep','rhr','hrv','steps','wmin'];
+const MK = Object.keys(M), BASIC = ['sleep','rhr','hrv','steps','wmin'], GONLY = ['bb','score','stress']; // GONLY misst nur Garmin: standardmässig aus
 const fmt = (v, d = 0) => v == null || isNaN(v) ? '–' : v.toLocaleString('de-CH', {minimumFractionDigits:d, maximumFractionDigits:d});
 const fmtSleep = h => { if (h == null) return '–'; const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 const pad = n => String(n).padStart(2, '0');
@@ -403,9 +403,10 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
 };
 let data = store.get('fk-data', null);
-const defaultCfg = () => ({order:[...MK], on:Object.fromEntries(MK.map(m => [m, 1])), range:30, frange:180});
+const defaultCfg = () => ({order:[...MK], on:Object.fromEntries(MK.map(m => [m, GONLY.includes(m) ? 0 : 1])), range:30, frange:180, gx:1});
 let cfg = store.get('fk-cfg', null) || defaultCfg();
 for (const m of MK) if (!cfg.order.includes(m)) { cfg.order.push(m); cfg.on[m] = 1; } // neue Messwerte ergänzen
+if (!cfg.gx) { for (const m of GONLY) cfg.on[m] = 0; cfg.gx = 1; store.set('fk-cfg', cfg); }
 const FULL = 'Der Speicher im Browser ist voll. Es wurde nichts übernommen.';
 const saveData = () => store.set('fk-data', data);
 const saveCfg = () => store.set('fk-cfg', cfg);
@@ -435,10 +436,11 @@ function sample() {
 }
 if (!data || (data.sample && data.v !== 3)) { data = sample(); saveData(); }
 data.w ||= [];
+for (const o of Object.values(data.days)) if (o.g === 1) { if (!o.kcal) delete o.kcal; if (!o.steps) delete o.steps; o.g = Object.keys(o).filter(m => !['g', 'wmin', 'wtype', 'weight'].includes(m)); } // bisher hatte Garmin Vorrang
 
 /* ---------- Auswertung ---------- */
 const val = (k, m) => { if (m === 'rkm') return dayKm()[k] ?? (data.days[k] ? 0 : null); const o = data.days[k];
-  if (m === 'wmin' && o?.wmin && skiMin()[k]) return Math.max(0, o.wmin - Math.round(skiMin()[k])); // Skifahren zählt separat
+  if (m === 'wmin' && dayMin()[k]) return Math.max(o?.wmin || 0, Math.round(dayMin()[k])); // auch Trainings, die nur als GPX-Datei vorliegen
   return o && o[m] != null ? o[m] : (m === 'wmin' && o ? 0 : null); };
 const series = (m, n, from = 0) => Array.from({length:n}, (_, i) => val(key(daysAgo(from + n - 1 - i)), m));
 const avg = a => { const v = a.filter(x => x != null); return v.length ? v.reduce((p, c) => p + c, 0) / v.length : null; };
@@ -490,6 +492,7 @@ function renderToday() {
   const when = i => ['heute', 'gestern', 'vorgestern'][i] || nice(key(daysAgo(i)));
   const items = cfg.order.filter(m => cfg.on[m] && (BASIC.includes(m) || known(m))).map(m => {
     const [v, i] = M[m].sum ? [sum(series(m, 7)), -1] : last(m);
+    if (v == null && !BASIC.includes(m)) return '';
     const shown = m === 'sleep' ? fmtSleep(v) : fmt(v, M[m].dec && v != null && m !== 'sleep' ? M[m].dec : 0);
     return `<div class="stat"><div class="k"><span class="dot" style="background:${M[m].c}"></span>${M[m].n}</div>
       <div class="v">${shown}<small>${M[m].u}</small></div><div class="d">${i < 0 ? 'letzte 7 Tage' : v == null ? 'keine Daten' : when(i)}</div></div>`;
@@ -608,7 +611,7 @@ const dn = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 function renderData() {
   renderWxCfg();
   const ks = Object.keys(data.days).sort();
-  $('#fixNote').hidden = data.sample || data.v === 3 || !ks.length || data.g;
+  $('#fixNote').hidden = data.sample || !ks.length || data.v === 4 || (data.v === 3 && !data.g);
   renderSync();
   const bk = store.get('fk-bk', null); $('#bkLast').textContent = bk ? `zuletzt ${nice(bk)}` : 'noch keine';
   $('#datastate').textContent = ks.length ? `${data.sample ? 'Beispieldaten' : 'Eigene Daten'} · ${ks.length} Tage, ${nice(ks[0])} bis ${nice(ks[ks.length - 1])}` : 'Noch keine Daten';
@@ -639,7 +642,7 @@ twoTap('#loadSample', '#sampleLbl', 'Nochmals tippen: eigene Daten ersetzen', ow
   data = sample(); routes = sampleRoutes(); const ok = saveData() && saveRoutes(); mstatus(ok ? 'Beispieldaten geladen.' : FULL); renderAll();
 });
 twoTap('#wipe', '#wipeLbl', 'Nochmals tippen zum Löschen', () => true, () => {
-  data = {days:{}, sample:false, v:3, w:[], updated:Date.now()}; routes = []; cfg = defaultCfg(); plan = defaultPlan(); openId = null; openM = null;
+  data = {days:{}, sample:false, v:4, w:[], updated:Date.now()}; routes = []; cfg = defaultCfg(); plan = defaultPlan(); openId = null; openM = null;
   try { localStorage.removeItem('fk-wx'); localStorage.removeItem('fk-bk'); localStorage.removeItem('fk-sync'); sy = {}; } catch {}
   saveData(); saveRoutes(); saveCfg(); savePlan(); mstatus('Alles gelöscht: Messwerte, Routen, Einstellungen, Ziel und Garmin-Verbindung in der App. Die Geheimnisse auf GitHub löschst du dort.'); renderAll();
 });
@@ -683,28 +686,33 @@ function collector() {
 /* Dasselbe Training aus zwei Quellen (Garmin und Apple Watch) überschneidet sich zeitlich: nur eines zählt, fehlende Angaben kommen vom anderen. */
 function single(ws) {
   const keep = [], end = w => w.t + w.min * 60000;
-  for (const w of [...ws].sort((a, b) => (b.g || 0) - (a.g || 0) || b.min - a.min)) {
+  for (const w of [...ws].sort((a, b) => (a.g || 0) - (b.g || 0) || b.min - a.min)) {
     const k = keep.find(k => Math.min(end(k), end(w)) - Math.max(k.t, w.t) > .5 * Math.min(w.min, k.min) * 60000);
     if (!k) { keep.push({...w}); continue; }
     for (const f of ['km', 'hm', 'hr', 'mx', 'kcal']) if (k[f] == null && w[f] != null) k[f] = w[f];
   }
   return keep.sort((a, b) => a.t - b.t);
 }
+/* Apple (SDNN) und Garmin (RMSSD) messen HRV verschieden: nie mischen. Gibt es aktuelle Apple-Werte, gelten nur diese. */
+function oneHrv() {
+  const lo = key(daysAgo(60)), ds = Object.entries(data.days), G = o => (o.g || []).includes('hrv');
+  if (ds.some(([d, o]) => d >= lo && o.hrv != null && !G(o))) for (const [, o] of ds) if (G(o)) { delete o.hrv; o.g = o.g.filter(m => m !== 'hrv'); }
+}
 function merge({days, w}, partial) {
   const old = JSON.stringify(data);
-  if (data.sample || !Object.keys(data.days).length) data = {days:{}, w:[], sample:false, v:3};
-  if (!partial) data.v = 3;
+  if (data.sample || !Object.keys(data.days).length) data = {days:{}, w:[], sample:false, v:4};
+  if (!partial) data.v = 4;
   const ks = Object.keys(days).sort(); let n = 0;
   for (const d of ks) {
     const o = data.days[d] || {}, x = {...days[d]};
     // Der Kurzbefehl liefert nur ein Zeitfenster, der erste Tag ist darin angeschnitten: Summen nie verkleinern, Mittelwerte des ersten Tages behalten.
     // Beim Export ist nur der letzte Tag unvollständig.
-    if (partial || d === ks[ks.length - 1]) for (const m of ['steps', 'sleep', 'wmin']) if (x[m] != null && o[m] > x[m]) { x[m] = o[m]; if (m === 'wmin') delete x.wtype; }
-    if (partial && d === ks[0]) for (const m of ['rhr', 'hrv']) if (o[m] != null) delete x[m];
-    if (o.g) for (const m in x) if (o[m] != null || m === 'hrv') delete x[m]; // Werte direkt von Garmin haben Vorrang
-    data.days[d] = {...o, ...x}; n++;
+    const og = o.g || []; // Felder, die bisher von Garmin stammen: Apple Health ersetzt sie immer
+    if (partial || d === ks[ks.length - 1]) for (const m of ['steps', 'sleep', 'wmin']) if (x[m] != null && o[m] > x[m] && !og.includes(m)) { x[m] = o[m]; if (m === 'wmin') delete x.wtype; }
+    if (partial && d === ks[0]) for (const m of ['rhr', 'hrv']) if (o[m] != null && !og.includes(m)) delete x[m];
+    data.days[d] = {...o, ...x}; if (o.g) data.days[d].g = og.filter(m => !(m in x)); n++;
   }
-  const cut = +daysAgo(366); data.w = single([...data.w, ...w]).filter(x => x.t > cut);
+  oneHrv(); const cut = +daysAgo(366); data.w = single([...data.w, ...w]).filter(x => x.t > cut);
   data.updated = Date.now();
   if (!saveData()) { data = JSON.parse(old); throw new Error(FULL); }
   return n;
@@ -1230,13 +1238,13 @@ function workouts() {
   if (memo.w) return memo.w;
   const N = {run:'Laufen', bike:'Velo', hike:'Wandern', ski:'Ski'}, real = routes.filter(r => !r.sample), extra = [];
   for (const r of real) for (const [t, min, hr] of r.log || (r.dates.length === 1 && r.hrs.length === 1 ? [[Date.parse(r.dates[0]), r.hrs[0] * 60]] : [])) extra.push({t, min:+(+min).toFixed(1), type:N[r.sport], km:r.km, hm:r.hm, ...(hr ? {hr} : {})});
-  return memo.w = single([...data.w.map(w => ({...w, g:1})), ...extra]).map(w => ({...w, mrl:isMrl(w)}));
+  return memo.w = single([...data.w.map(w => ({...w, g:0})), ...extra.map(w => ({...w, g:1}))]).map(w => ({...w, mrl:isMrl(w)}));
 }
 function dayKm() { if (memo.km) return memo.km; const o = {}; for (const w of workouts()) if (w.type === 'Laufen' && w.km) { const k = key(new Date(w.t)); o[k] = (o[k] || 0) + w.km; } return memo.km = o; }
-const wname = w => w.mrl ? 'MRL-Training' : w.type;
-const real = w => w.type !== 'Gehen' && w.type !== 'Ski' && w.min >= 10;
-/* Skifahren (Piste) läuft separat. Langlauf und Skitouren zählen als Training. */
-function skiMin() { if (memo.sm) return memo.sm; const o = {}; for (const w of data.w) if (w.type === 'Ski') { const k = key(new Date(w.t)); o[k] = (o[k] || 0) + w.min; } return memo.sm = o; }
+const wname = w => w.mrl ? 'MRL-Training' : w.type === 'Ski' ? 'Skifahren' : w.type;
+const real = w => w.type !== 'Gehen' && w.min >= 10;
+/* Skifahren zählt als Training und hat zusätzlich eine eigene Karte. */
+function dayMin() { if (memo.sm) return memo.sm; const o = {}; for (const w of workouts()) { const k = key(new Date(w.t)); o[k] = (o[k] || 0) + w.min; } return memo.sm = o; }
 function skiDays() {
   const o = {}; for (const w of workouts()) if (w.type === 'Ski') { const k = key(new Date(w.t)), d = o[k] ||= {k, min:0, km:0, hm:0}; d.min += w.min; d.km += w.km || 0; d.hm += w.hm || 0; }
   return Object.values(o).sort((a, b) => a.k.localeCompare(b.k));
@@ -1253,6 +1261,7 @@ function rate(w) {
   if (w.km) rows.push(['Distanz', `${fmt(w.km, 1)} km${us(mKm, fmt(mKm, 1))}`]);
   if (w.km && w.type === 'Laufen') rows.push(['Tempo', `${pf(w.min * 60 / w.km)} /km${us(mid(speed), pf(3600 / (mid(speed) || 1)))}`]);
   if (w.km && w.type === 'Velo') rows.push(['Tempo', `${fmt(speed(w), 1)} km/h${us(mid(speed), fmt(mid(speed), 1))}`]);
+  if (w.hm && ['Ski', 'Skitour', 'Wandern'].includes(w.type)) rows.push(['Höhenmeter', `${fmt(w.hm)}${us(mid(x => x.hm), fmt(mid(x => x.hm)))}`]);
   if (w.hr) rows.push(['Puls', `${w.hr} bpm${us(mH, fmt(mH))}`]);
   if (mD == null) return {rows, title:'Gut, dass du trainiert hast', text:'Für einen Vergleich braucht es mindestens drei ähnliche Trainings davor.'};
   const d = w.min / mD - 1, v = mV && speed(w) ? adj(w) / mV - 1 : null, h = mH && w.hr ? w.hr / mH - 1 : null;
@@ -1273,7 +1282,7 @@ function rate(w) {
   return R('Solides Training', 'Im Rahmen deiner üblichen Trainings.');
 }
 function renderLast() {
-  const ws = workouts().filter(w => w.type !== 'Ski'), w = [...ws].reverse().find(real) || ws[ws.length - 1], el = $('#lastw');
+  const ws = workouts(), w = [...ws].reverse().find(real) || ws[ws.length - 1], el = $('#lastw');
   if (!w) { const k = Object.keys(data.days).filter(k => data.days[k].wmin > 0).sort().pop();
     el.innerHTML = `<div class="wxh"><h3>Letztes Training</h3></div><p class="muted">${k ? `Am ${nice(k)} ${fmt(data.days[k].wmin)} Min. Details und Bewertung gibt es nach dem nächsten Import.` : 'Noch kein Training erfasst.'}</p><button class="txtbtn" data-goto="daten">Daten verbinden</button>`; return; }
   const r = rate(w);
@@ -1281,21 +1290,20 @@ function renderLast() {
     <p class="pt">${esc(wname(w))}</p><p class="verd"><b>${r.title}</b>${r.text}</p>
     <ul class="why">${r.rows.map(x => `<li><span>${x[0]}</span><span>${x[1]}</span></li>`).join('')}</ul>`;
 }
-function weekend() { const wd = (new Date().getDay() + 6) % 7, fri = key(daysAgo(wd - 4)); const on = f => wd >= 4 && workouts().some(w => f(w) && key(new Date(w.t)) >= fri); return {wd, done:on(w => real(w) && !w.mrl), ski:on(w => w.type === 'Ski')}; }
+function weekend() { const wd = (new Date().getDay() + 6) % 7, fri = key(daysAgo(wd - 4)); return {wd, done:wd >= 4 && workouts().some(w => real(w) && !w.mrl && key(new Date(w.t)) >= fri)}; }
 function renderWeek(lvl) {
-  const {wd, done, ski} = weekend(), sk = Object.fromEntries(skiDays().map(d => [d.k, d.min])), ws = workouts(), names = ['Mo','Di','Mi','Do','Fr','Sa','So'];
+  const {wd, done} = weekend(), sk = Object.fromEntries(skiDays().map(d => [d.k, d.min])), ws = workouts(), names = ['Mo','Di','Mi','Do','Fr','Sa','So'];
   const cells = names.map((n, i) => { const k = key(daysAgo(wd - i)), x = ws.filter(w => real(w) && key(new Date(w.t)) === k), min = x.reduce((p, w) => p + w.min, 0) || (val(k, 'wmin') || 0);
-    return {n, i, min, ski:sk[k] || 0, c:x.some(w => w.mrl) ? 'mrl' : min >= 10 ? 'own' : sk[k] ? 'ski' : ''}; });
+    return {n, i, min, ski:sk[k] || 0, c:x.some(w => w.mrl) ? 'mrl' : sk[k] > min / 2 ? 'ski' : min >= 10 ? 'own' : ''}; });
   const last = Object.keys(data.days).sort().pop(), old = last && last < key(daysAgo(1)), total = cells.reduce((p, c) => p + c.min, 0);
   const how = lvl === 1 ? 'Deine Werte sprechen heute für Erholung: ein Spaziergang genügt.' : lvl === 2 ? 'Heute passt etwas Lockeres, 30 bis 45 Minuten.' : lvl === 4 ? 'Du bist gut erholt: Heute darf es länger oder schneller sein.' : 'Unten findest du eine passende Route.';
   let t, x;
-  if (wd >= 4 && !done && ski) { t = 'Skitag am Wochenende'; x = 'Ein zusätzliches Training ist nicht nötig. Achte auf genug Erholung.'; }
-  else if (wd >= 4 && !done) { t = wd === 6 ? 'Heute ist die letzte Gelegenheit in dieser Woche' : wd === 5 ? 'Zeit für dein Wochenendtraining' : 'Das Wochenende steht an: Zeit für dein Training'; x = how; }
+  if (wd >= 4 && !done) { t = wd === 6 ? 'Heute ist die letzte Gelegenheit in dieser Woche' : wd === 5 ? 'Zeit für dein Wochenendtraining' : 'Das Wochenende steht an: Zeit für dein Training'; x = how; }
   else if (wd >= 4) { t = 'Wochenendtraining erledigt'; x = wd < 6 ? 'Ein zweites lockeres Training ist ein Bonus.' : 'Gute Woche.'; }
   else if (wd === 0) { t = 'Heute ist MRL-Training'; x = 'Montag 20:30 bis 22:00. Ausfälle stehen auf mr-loehningen.ch.'; }
   else { t = cells[0].c === 'mrl' ? 'MRL-Training erledigt' : 'Nächstes Training am Wochenende'; x = 'Dein eigenes Training ist für Freitag, Samstag oder Sonntag vorgesehen.'; }
   $('#week').innerHTML = `<div class="wxh"><h3>Diese Woche</h3><span class="per">${fmt(total)} Min</span></div>
-    <ul class="week">${cells.map(c => `<li class="${c.c}${c.i === wd ? ' now' : ''}" aria-label="${DOW[(c.i + 1) % 7]}: ${c.min ? fmt(c.min) + ' Minuten' + (c.c === 'mrl' ? ', MRL-Training' : '') : c.ski ? 'Skifahren, ' + fmt(c.ski) + ' Minuten' : 'kein Training'}">${c.n}<b>${c.min >= 1 ? fmt(c.min) : c.ski ? 'Ski' : ''}</b></li>`).join('')}</ul>
+    <ul class="week">${cells.map(c => `<li class="${c.c}${c.i === wd ? ' now' : ''}" aria-label="${DOW[(c.i + 1) % 7]}: ${c.min ? fmt(c.min) + ' Minuten' + (c.c === 'mrl' ? ', MRL-Training' : c.ski ? ', Skifahren' : '') : 'kein Training'}">${c.n}<b>${c.min >= 1 ? fmt(c.min) : ''}</b></li>`).join('')}</ul>
     <p class="leg"><span><i class="sq" style="background:#0f6f99"></i>eigenes Training</span><span><i class="sq" style="background:var(--mrl)"></i>MRL</span>${cells.some(c => c.ski) ? '<span><i class="sq" style="background:var(--ski)"></i>Ski</span>' : ''}</p>
     <p class="verd" style="margin-bottom:0"><b>${t}</b>${x}</p>${old && !data.sample ? `<p class="note">Stand der Daten: ${nice(last).replace(/\.$/, '')}.</p>` : ''}`;
 }
@@ -1315,7 +1323,7 @@ function formCurve() {
   const ks = Object.keys(data.days).sort(), ws = workouts(), first = [ks[0], ws[0] && key(new Date(ws[0].t))].filter(Boolean).sort()[0], today = key(new Date());
   const end = [ks[ks.length - 1], ws.length && key(new Date(ws[ws.length - 1].t))].filter(Boolean).sort().pop(); if (!first) return memo.f = null;
   const mh = median(ws.filter(w => w.hr && real(w)).map(w => w.hr)), L = {};
-  for (const w of ws) { if (w.type === 'Ski') continue; const k = key(new Date(w.t)), f = w.type === 'Gehen' ? .5 : w.hr && mh ? Math.min(1.6, Math.max(.6, (w.hr / mh) ** 2)) : 1; L[k] = (L[k] || 0) + w.min * f; }
+  for (const w of ws) { const k = key(new Date(w.t)), f = w.type === 'Gehen' || (w.type === 'Ski' && !w.hr) ? .5 : w.hr && mh ? Math.min(1.6, Math.max(.6, (w.hr / mh) ** 2)) : 1; L[k] = (L[k] || 0) + w.min * f; }
   const n = ddiff(first, end > today ? today : end) + 1, load = Array.from({length:n}, (_, i) => { const k = dadd(first, i); return L[k] ?? (val(k, 'wmin') || 0); });
   const a = 1 - Math.exp(-1 / 42), b = 1 - Math.exp(-1 / 7), s0 = sum(load.slice(0, 28)) / Math.min(28, n); let c = s0, t = s0; const fit = {}, fat = {};
   load.forEach((x, i) => { c += (x - c) * a; t += (x - t) * b; const k = dadd(first, i); fit[k] = c * 7; fat[k] = t * 7; });
@@ -1338,7 +1346,7 @@ function renderForm() {
   const p = raceTimes(), cur = bestAt(p, today), prev = bestAt(p, dadd(today, -42)), left = ddiff(today, plan.race), gap = cur && cur - plan.goal;
   const axis = `<div class="axis"><span>${nice(from)}</span><span style="margin-right:46px">heute</span></div>`;
   const txt = cur == null ? 'Dafür braucht es einen Lauf ab 3 km in den letzten sechs Wochen oder eine eingetragene Zeit.' : gap <= 0 ? 'Damit liegst du bereits unter deiner Zielzeit.' : `Noch ${tf(gap)} bis zum Ziel.${prev && Math.abs(prev - cur) >= 5 ? ` ${tf(Math.abs(prev - cur))} ${prev > cur ? 'schneller' : 'langsamer'} als vor sechs Wochen.` : ''}`;
-  const WN = 10, wd = (new Date().getDay() + 6) % 7, wk = Array.from({length:WN}, (_, i) => { const a = key(daysAgo(wd + (WN - 1 - i) * 7)), b = dadd(a, 6); let mrl = 0, own = 0, all = 0; for (const w of workouts()) { const k = key(new Date(w.t)); if (w.type !== 'Ski' && k >= a && k <= b) w.mrl ? mrl += w.min : own += w.min; } for (let j = 0; j < 7; j++) all += val(dadd(a, j), 'wmin') || 0; return {a, mrl, own:Math.max(own, all - mrl)}; });
+  const WN = 10, wd = (new Date().getDay() + 6) % 7, wk = Array.from({length:WN}, (_, i) => { const a = key(daysAgo(wd + (WN - 1 - i) * 7)), b = dadd(a, 6); let mrl = 0, own = 0, ski = 0, all = 0; for (const w of workouts()) { const k = key(new Date(w.t)); if (k >= a && k <= b) w.mrl ? mrl += w.min : w.type === 'Ski' ? ski += w.min : own += w.min; } for (let j = 0; j < 7; j++) all += val(dadd(a, j), 'wmin') || 0; return {a, mrl, ski, own:Math.max(own, all - mrl - ski)}; });
   $('#fcards').innerHTML = `<div class="card"><h2>${head}</h2><p class="big">${now == null ? '–' : fmt(now)} <small>Min pro Woche${ch == null ? '' : ` · ${ch > 0 ? '+' : ''}${ch} % in 4 Wochen`}</small></p>
       ${tired > 1.5 ? '<p class="muted">Deine letzten Tage waren deutlich strenger als üblich. Plane Erholung ein.</p>' : ''}
       ${plotHTML('fp', `Trainingsform über ${n} Tage`, axis)}
@@ -1351,15 +1359,15 @@ function renderForm() {
         <label>Zeit<input name="t" inputmode="text" placeholder="44:30" autocomplete="off"></label><label>km<input name="km" inputmode="decimal" value="${fmt(plan.km, 2)}"></label><label>Datum<input name="d" type="date" value="${today}"></label></div>
         <button class="primary" type="submit">Speichern</button></form>
         ${plan.tests.length ? `<ul class="tests">${plan.tests.map((x, i) => `<li><span>${nice(x.date)} · ${tf(x.sec)} · ${fmt(x.km, 2)} km</span><button type="button" class="txtbtn bad" style="margin:0" data-tdel="${i}" aria-label="Zeit vom ${nice(x.date)} löschen">Löschen</button></li>`).join('')}</ul>` : ''}</details><p class="status" style="margin:0" id="tstatus" role="status"></p></div>
-    <div class="card"><h2>Trainingswochen</h2><p class="muted" style="margin-top:2px">Ø ${fmt(wk.slice(0, -1).reduce((q, w) => q + w.mrl + w.own, 0) / (WN - 1))} Min pro Woche in den letzten neun Wochen</p>
+    <div class="card"><h2>Trainingswochen</h2><p class="muted" style="margin-top:2px">Ø ${fmt(wk.slice(0, -1).reduce((q, w) => q + w.mrl + w.own + w.ski, 0) / (WN - 1))} Min pro Woche in den letzten neun Wochen</p>
       ${plotHTML('wp', 'Trainingsminuten pro Woche, zehn Wochen', `<div class="axis"><span>${nice(wk[0].a)}</span><span style="margin-right:46px">diese Woche</span></div>`)}
-      <p class="leg"><span><i class="sq" style="background:var(--wmin)"></i>eigenes Training</span><span><i class="sq" style="background:var(--mrl)"></i>MRL</span></p></div>${skiCard()}`;
+      <p class="leg"><span><i class="sq" style="background:var(--wmin)"></i>eigenes Training</span><span><i class="sq" style="background:var(--mrl)"></i>MRL</span>${wk.some(w => w.ski) ? '<span><i class="sq" style="background:var(--ski)"></i>Ski</span>' : ''}</p></div>${skiCard()}`;
   const hint = 'Diagramm berühren zeigt einzelne Tage.', at = o => Array.from({length:n}, (_, i) => o?.[D(i)] ?? null);
   const a = at(f?.fit), b = at(f?.fat); plot('fp', {n, zero:true, lines:[{v:b, c:'var(--ink2)', da:true, w:1.25}, {v:a, c:'var(--wmin)'}], fy:v => fmt(v), hint, tip:i => `${nice(D(i))}: Form ${fmt(a[i])}, Ermüdung ${fmt(b[i])} Min/Woche`});
   const best = Array.from({length:n}, (_, i) => bestAt(p, D(i))), by = {}; for (const x of p) { const i = ddiff(from, x.k); if (i >= 0 && i < n) by[i] = Math.min(by[i] ?? 1e9, x.s); }
   const cap = Math.max(plan.goal, ...best.filter(Boolean)) * 1.12;   // sehr langsame Läufe sollen die Skala nicht sprengen
   plot('rp', {n, inv:true, goal:{v:plan.goal, t:tf(plan.goal)}, lines:[{v:best, c:'var(--wmin)'}], dots:Object.entries(by).filter(x => x[1] <= cap).map(([i, v]) => [+i, v, 'color-mix(in srgb,var(--wmin) 45%,var(--card))']), fy:tf, hint, tip:i => `${nice(D(i))}: ${best[i] ? 'Schätzung ' + tf(best[i]) : 'keine Schätzung'}${by[i] ? `, Lauf entspricht ${tf(by[i])}` : ''}`});
-  plot('wp', {n:WN, zero:true, bars:wk.map(w => [{v:w.own, c:'var(--wmin)'}, {v:w.mrl, c:'var(--mrl)'}]), fy:v => fmt(v), hint:'Diagramm berühren zeigt einzelne Wochen.', tip:i => `Woche ab ${nice(wk[i].a)}: ${fmt(wk[i].own + wk[i].mrl)} Min, davon MRL ${fmt(wk[i].mrl)}`});
+  plot('wp', {n:WN, zero:true, bars:wk.map(w => [{v:w.own, c:'var(--wmin)'}, {v:w.mrl, c:'var(--mrl)'}, {v:w.ski, c:'var(--ski)'}]), fy:v => fmt(v), hint:'Diagramm berühren zeigt einzelne Wochen.', tip:i => `Woche ab ${nice(wk[i].a)}: ${fmt(wk[i].own + wk[i].mrl + wk[i].ski)} Min, davon MRL ${fmt(wk[i].mrl)}${wk[i].ski ? `, Ski ${fmt(wk[i].ski)}` : ''}`});
   drawSki();
   $('#pcfg').innerHTML = `<label class="row">Name<input class="srch r" name="name" value="${esc(plan.name)}"></label>
     <label class="row">Zielzeit<input class="srch r" name="goal" value="${tf(plan.goal)}" inputmode="text"></label>
@@ -1376,7 +1384,7 @@ function skiCard() {
     <div class="facts"><div><b>${fmt(T('hm'))}</b>Höhenmeter</div><div><b>${fmt(T('km'))}</b>km</div><div><b>${hmin(T('min'))} h</b>in Bewegung</div></div>
     ${s.length > 1 ? plotHTML('kp', 'Höhenmeter pro Skitag', `<div class="axis"><span>${nice(s.slice(-12)[0].k)}</span><span style="margin-right:46px">${nice(l.k)}</span></div>`) : ''}
     <p class="muted">Letzter Skitag: ${nice(l.k).replace(/\.$/, '')}, ${fmt(l.hm)} Hm, ${fmt(l.km)} km, ${hmin(l.min)} h.</p>
-    <p class="note">Je nach Aufzeichnung sind Liftfahrten enthalten. Skifahren zählt nicht zu Training und Form.</p></div>`;
+    <p class="note">Je nach Aufzeichnung sind Liftfahrten enthalten. Ohne Pulsdaten zählen Skiminuten für die Trainingsform darum halb.</p></div>`;
 }
 function drawSki() {
   const d = skiSeason().s.slice(-12); if (d.length < 2) return;
@@ -1416,18 +1424,18 @@ function renderSync() {
 }
 function applyGarmin(g) {
   const num = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi, old = JSON.stringify(data), cut = key(daysAgo(366));
-  if (data.sample) data = {days:{}, w:[], sample:false, v:3};
+  if (data.sample) data = {days:{}, w:[], sample:false, v:4};
   const ws = (Array.isArray(g.acts) ? g.acts : []).filter(a => a && num(a.t, 1e12, 1e13) && num(a.min, 1, 1440)).map(a => { const w = {t:a.t, min:a.min, type:gType(String(a.type)), g:1}; for (const [f, lo, hi] of [['km', .05, 2000], ['hm', 0, 20000], ['hr', 40, 230], ['mx', 40, 240], ['kcal', 0, 20000]]) if (num(a[f], lo, hi)) w[f] = a[f]; return w; });
   data.w = single([...data.w.filter(w => !w.g), ...ws]).filter(w => key(new Date(w.t)) >= cut);
   const wm = {}; for (const w of data.w) { const k = key(new Date(w.t)); wm[k] = (wm[k] || 0) + w.min; }
-  const hrv = Object.values(g.days || {}).some(x => num(x?.hrv, 1, 400));
   for (const d in g.days || {}) {
-    if (!/^\d{4}-\d\d-\d\d$/.test(d) || d < cut) continue; const x = g.days[d] || {}, o = data.days[d] ||= {}; o.g = 1;
-    if (hrv) delete o.hrv; // Apple (SDNN) und Garmin (RMSSD) messen verschieden: nicht mischen
-    for (const m in LIM) if (m !== 'wmin' && num(x[m], ...LIM[m])) o[m] = x[m];
+    if (!/^\d{4}-\d\d-\d\d$/.test(d) || d < cut) continue; const x = g.days[d] || {}, o = data.days[d] ||= {}, og = new Set(o.g || []);
+    // Apple Health hat Vorrang, Garmin füllt nur Lücken. Nullen heissen: Uhr nicht getragen.
+    for (const m in LIM) if (m !== 'wmin' && num(x[m], ...LIM[m]) && x[m] > 0 && (o[m] == null || og.has(m))) { o[m] = x[m]; og.add(m); }
+    if (og.size) o.g = [...og]; if (!Object.keys(o).length) delete data.days[d];
   }
-  if (hrv) for (const d in data.days) if (!data.days[d].g) delete data.days[d].hrv;
-  for (const d in wm) { const o = data.days[d] ||= {}; o.wmin = Math.round(wm[d]); o.wtype = data.w.find(w => key(new Date(w.t)) === d).type; }
+  oneHrv();
+  for (const d in wm) { const o = data.days[d] ||= {}; o.wmin = Math.max(o.wmin || 0, Math.round(wm[d])); o.wtype = data.w.find(w => key(new Date(w.t)) === d).type; }
   data.g = num(g.t, 1e12, 1e13) ? g.t : Date.now(); data.updated = Date.now();
   if (!saveData()) { data = JSON.parse(old); throw new Error(FULL); }
 }
@@ -1491,12 +1499,13 @@ function cleanBackup(b) {
   for (const k in b.data.days) {
     if (!DK(k)) continue; const o = b.data.days[k] || {}, x = {};
     for (const m in lim) if (num(o[m], ...lim[m])) x[m] = o[m];
-    if (o.wtype) x.wtype = txt(o.wtype, 40); if (o.g === 1) x.g = 1;
+    if (o.wtype) x.wtype = txt(o.wtype, 40); if (Array.isArray(o.g)) x.g = o.g.filter(m => Object.hasOwn(LIM, m)); else if (o.g === 1) x.g = Object.keys(x).filter(m => m !== 'wmin' && m !== 'wtype');
     if (Object.keys(x).length) days[k] = x;
   }
   const w = arr(b.data.w).filter(a => a && num(a.t, 1e12, 1e13) && num(a.min, 0, 1440)).map(a => { const x = {t:a.t, min:a.min, type:txt(a.type, 40)}; for (const [f, lo, hi] of [['km', 0, 2000], ['hm', 0, 2e4], ['hr', 30, 240], ['mx', 30, 240], ['kcal', 0, 2e4], ['g', 1, 1]]) if (num(a[f], lo, hi)) x[f] = a[f]; return x; });
   const c = b.cfg || {}, D = defaultCfg(), order = [...new Set([...arr(c.order).filter(m => Object.hasOwn(M, m)), ...D.order])];
-  const cf = {order, on:Object.fromEntries(order.map(m => [m, c.on && !c.on[m] ? 0 : 1])), range:[30, 90, 365].includes(c.range) ? c.range : 30, frange:[90, 180, 365].includes(c.frange) ? c.frange : 180};
+  const cf = {order, on:Object.fromEntries(order.map(m => [m, c.on && !c.on[m] ? 0 : 1])), range:[30, 90, 365].includes(c.range) ? c.range : 30, frange:[90, 180, 365].includes(c.frange) ? c.frange : 180, gx:1};
+  if (!c.gx) for (const m of GONLY) cf.on[m] = 0;
   if (c.sport === 'bike' || c.sport === 'run') cf.sport = c.sport;
   if (c.loc && num(c.loc.lat, -90, 90) && num(c.loc.lon, -180, 180)) cf.loc = {name:txt(c.loc.name, 80), lat:c.loc.lat, lon:c.loc.lon};
   const rs = arr(b.routes).filter(r => r && Object.hasOwn(SP, r.sport) && num(r.km, .1, 2000) && num(r.hm, 0, 50000)).map((r, i) => {
@@ -1509,7 +1518,7 @@ function cleanBackup(b) {
   const p = b.plan || {}, run = t => t && num(t.sec, 60, 360000) && num(t.km, .5, 200) && DK(t.date) ? {sec:t.sec, km:t.km, date:t.date} : null;
   let pl = defaultPlan();
   if (num(p.km, 1, 100) && num(p.goal, 300, 360000) && DK(p.race)) pl = {name:txt(p.name, 40) || 'Ziel', km:p.km, hm:num(p.hm, 0, 50000) ? p.hm : 0, goal:p.goal, race:p.race, ref:run(p.ref), tests:arr(p.tests).map(run).filter(Boolean)};
-  return {data:{days, w, sample:!!b.data.sample, v:b.data.v === 3 ? 3 : 1, updated:Date.now(), ...(num(b.data.g, 1e12, 1e13) ? {g:b.data.g} : {})}, cfg:cf, routes:rs, plan:pl};
+  return {data:{days, w, sample:!!b.data.sample, v:[3, 4].includes(b.data.v) ? b.data.v : 1, updated:Date.now(), ...(num(b.data.g, 1e12, 1e13) ? {g:b.data.g} : {})}, cfg:cf, routes:rs, plan:pl};
 }
 let pending = null;
 $('#fBackup').addEventListener('change', async e => {
