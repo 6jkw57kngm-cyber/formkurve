@@ -201,7 +201,11 @@ with sync_playwright() as p:
     cur = lambda: pg.evaluate("document.querySelector('.tab[aria-current=page]').dataset.v")
     drag('form', 'routen'); mid = pg.evaluate("[document.querySelector('#tabs').classList.contains('drag'),document.querySelector('.tab.on').dataset.v]"); pg.mouse.up(); pg.wait_for_timeout(700)
     check(mid == [True, 'routen'] and cur() == 'routen' and pg.evaluate("Math.abs(document.querySelector('#lens').getBoundingClientRect().x-document.querySelector('.tab[data-v=routen]').getBoundingClientRect().x)") < 1, 'Linse lässt sich ziehen und rastet ein')
-    bar = pg.evaluate("[...document.querySelectorAll('.tab')].map(b=>{b.click();const c=document.createElement('canvas').getContext('2d'),f=x=>{c.fillStyle=x;c.fillRect(0,0,1,1);return [...c.getImageData(0,0,1,1).data]};const a=f(getComputedStyle(document.body).backgroundColor);return [...document.querySelectorAll('meta[name=theme-color]')].every(m=>f(m.content).every((v,i)=>Math.abs(v-a[i])<2))&&a.some((v,i)=>i<3&&Math.abs(v-a[0])>8)})"); pg.click('.tab[data-v=routen]'); pg.wait_for_timeout(700)
+    bar = []
+    for v in ('heute', 'form', 'trends', 'daten', 'routen'):
+        pg.click(f'.tab[data-v={v}]'); pg.wait_for_timeout(1000)
+        bar.append(pg.evaluate("()=>{const c=document.createElement('canvas').getContext('2d'),f=x=>{c.clearRect(0,0,1,1);c.fillStyle=x;c.fillRect(0,0,1,1);return [...c.getImageData(0,0,1,1).data]};const a=f(getComputedStyle(document.body).backgroundColor),l=document.querySelector('#lens').style;return [...document.querySelectorAll('meta[name=theme-color]')].every(m=>f(m.content).every((v,i)=>Math.abs(v-a[i])<2))&&a.some((v,i)=>i<3&&Math.abs(v-a[0])>8)&&l.getPropertyValue('--a')===l.getPropertyValue('--b')&&l.getPropertyValue('--a')+a}"))
+    bar = [bool(x) for x in bar] if len(set(bar)) == 5 else bar
     check(bar == [True] * 5, f'Statusleiste hat in jeder Ansicht die oberste Verlaufsfarbe ({bar})')
     drag('routen', 'routen'); pg.mouse.up(); check(cur() == 'routen', 'kleine Bewegung wechselt nicht')
     # Trends: kompakt, Details auf Antippen

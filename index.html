@@ -2,7 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zH+Iy2F5NIGUOUEOA4MraUafKZorwt2KyCoJ+z8B7NQ=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nC+L7FtnxwBnWnueR2vXpyGJz42L4sDBq/v30MEDKBU=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Persönliches Fitness-Dashboard mit Trends, Formkurve und Tagesempfehlung.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -44,11 +44,11 @@ h1{margin:8px 4px 2px;font-size:34px;line-height:1.1;font-weight:700;letter-spac
 .view[hidden]{display:none}
 /* Farbstimmung im Hintergrund: pro Ansicht ein eigener, sehr leichter Verlauf. Das Glas der Leiste lebt davon. */
 @property --top{syntax:"<color>";inherits:true;initial-value:transparent}@property --m1{syntax:"<color>";inherits:true;initial-value:transparent}@property --m2{syntax:"<color>";inherits:true;initial-value:transparent}@property --m3{syntax:"<color>";inherits:true;initial-value:transparent}
-body{--top:light-dark(color-mix(in srgb,#5e5ce6 15%,#f2f2f7),color-mix(in srgb,#5e5ce6 27%,#000));--m1:light-dark(rgba(94,92,230,.17),rgba(94,92,230,.30));--m2:light-dark(rgba(50,173,230,.20),rgba(31,155,209,.24));--m3:light-dark(rgba(255,149,0,.13),rgba(191,90,242,.20));transition:--m1 .5s,--m2 .5s,--m3 .5s}
+body{--top:light-dark(color-mix(in srgb,#5e5ce6 15%,#f2f2f7),color-mix(in srgb,#5e5ce6 27%,#000));--m1:light-dark(rgba(94,92,230,.17),rgba(94,92,230,.30));--m2:light-dark(rgba(50,173,230,.20),rgba(31,155,209,.24));--m3:light-dark(rgba(255,149,0,.13),rgba(191,90,242,.20));transition:--top .6s ease-in-out,--m1 .6s ease-in-out,--m2 .6s ease-in-out,--m3 .6s ease-in-out}
 body[data-v=form]{--top:light-dark(color-mix(in srgb,#1f9bd1 19%,#f2f2f7),color-mix(in srgb,#1f9bd1 27%,#000));--m1:light-dark(rgba(31,155,209,.22),rgba(31,155,209,.30));--m2:light-dark(rgba(52,199,89,.17),rgba(29,122,70,.32));--m3:light-dark(rgba(122,92,192,.14),rgba(122,92,192,.24))}
 body[data-v=trends]{--top:light-dark(color-mix(in srgb,#ff2d55 10%,#f2f2f7),color-mix(in srgb,#ff2d55 18%,#000));--m1:light-dark(rgba(255,45,85,.12),rgba(255,45,85,.20));--m2:light-dark(rgba(255,149,0,.16),rgba(255,149,0,.17));--m3:light-dark(rgba(94,92,230,.16),rgba(94,92,230,.28))}
 body[data-v=routen]{--top:light-dark(color-mix(in srgb,#34a853 16%,#f2f2f7),color-mix(in srgb,#34a853 24%,#000));--m1:light-dark(rgba(52,199,89,.20),rgba(29,122,70,.36));--m2:light-dark(rgba(15,157,138,.16),rgba(15,157,138,.24));--m3:light-dark(rgba(50,173,230,.17),rgba(31,155,209,.24))}
-body[data-v=daten]{--top:light-dark(color-mix(in srgb,#1f9bd1 13%,#f2f2f7),color-mix(in srgb,#1f9bd1 20%,#000));--m1:light-dark(rgba(50,173,230,.16),rgba(31,155,209,.22));--m2:light-dark(rgba(142,142,147,.16),rgba(142,142,147,.16));--m3:light-dark(rgba(94,92,230,.13),rgba(94,92,230,.22))}
+body[data-v=daten]{--top:light-dark(color-mix(in srgb,#ff9500 15%,#f2f2f7),color-mix(in srgb,#ff9500 18%,#000));--m1:light-dark(rgba(255,149,0,.16),rgba(255,149,0,.20));--m2:light-dark(rgba(255,204,0,.14),rgba(181,137,0,.20));--m3:light-dark(rgba(94,92,230,.13),rgba(94,92,230,.22))}
 /* Safari beginnt die Seite unter der Statusleiste und füllt den Bereich darüber mit background-color. Darum: Grundfarbe = oberste Farbe des Verlaufs,
    in der ganzen Breite gleich, keine fixierte Ebene. Kachel wiederholt sich nahtlos. */
 body{background-color:var(--top);background-image:radial-gradient(100vw 46vh at 106% 40%,var(--m2),transparent 72%),radial-gradient(100vw 42vh at 4% 70%,var(--m3),transparent 72%),linear-gradient(var(--top),color-mix(in srgb,var(--top) 45%,var(--bg)) 13%,var(--bg) 30%,var(--bg) 72%,var(--top));background-size:100% 150vh;background-repeat:repeat-y}
@@ -374,18 +374,20 @@ code{font:14px ui-monospace,Menlo,monospace;background:var(--fill);padding:1px 5
 
 <style>
 .tabs{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;width:min(calc(100% - 24px),440px);transform:translateX(-50%);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:5px;border-radius:999px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
-  background:linear-gradient(180deg,light-dark(rgba(255,255,255,.62),rgba(58,58,64,.56)),light-dark(rgba(255,255,255,.38),rgba(28,28,32,.52)));
+  background:linear-gradient(var(--m1),var(--m1)),linear-gradient(180deg,light-dark(rgba(255,255,255,.62),rgba(58,58,64,.56)),light-dark(rgba(255,255,255,.38),rgba(28,28,32,.52)));
   -webkit-backdrop-filter:blur(18px) saturate(200%) brightness(1.05);backdrop-filter:blur(18px) saturate(200%) brightness(1.05);
   box-shadow:inset 0 0 0 1px light-dark(rgba(255,255,255,.75),rgba(255,255,255,.13)),inset 0 1.5px 1px light-dark(#fff,rgba(255,255,255,.38)),inset 0 -1.5px 2px light-dark(rgba(255,255,255,.65),rgba(255,255,255,.09)),inset 0 -8px 14px -10px light-dark(rgba(60,70,110,.16),rgba(0,0,0,.5)),0 14px 34px -10px light-dark(rgba(30,35,60,.34),rgba(0,0,0,.75)),0 2px 6px light-dark(rgba(30,35,60,.10),rgba(0,0,0,.4))}
-.lens{position:absolute;top:5px;bottom:5px;left:0;border-radius:999px;pointer-events:none;scale:1;transition:scale .28s cubic-bezier(.2,1.3,.4,1),background .25s,box-shadow .25s;
-  background:linear-gradient(180deg,light-dark(rgba(226,238,255,.95),rgba(120,160,225,.34)),light-dark(rgba(200,222,250,.72),rgba(80,115,180,.24)));
+.lens{position:absolute;top:5px;bottom:5px;left:0;border-radius:999px;pointer-events:none;scale:1;transition:scale .28s cubic-bezier(.2,1.3,.4,1),box-shadow .25s;--a:#5e5ce6;--b:var(--a);
+  /* --a und --b setzt lensColor(): Farbe am linken und rechten Rand der Linse. In Ruhe gleich, unterwegs ein Verlauf. */
+  background:linear-gradient(180deg,light-dark(rgba(255,255,255,.55),rgba(255,255,255,.14)),transparent 70%),linear-gradient(90deg,light-dark(color-mix(in srgb,var(--a) 28%,rgba(255,255,255,.85)),color-mix(in srgb,var(--a) 42%,rgba(28,28,34,.7))),light-dark(color-mix(in srgb,var(--b) 28%,rgba(255,255,255,.85)),color-mix(in srgb,var(--b) 42%,rgba(28,28,34,.7))));
   box-shadow:inset 0 0 0 1px light-dark(rgba(255,255,255,.95),rgba(255,255,255,.20)),inset 0 1.5px 1px light-dark(#fff,rgba(255,255,255,.42)),inset 0 -1px 1px light-dark(rgba(0,80,190,.10),rgba(0,0,0,.25)),0 5px 14px -5px light-dark(rgba(20,50,110,.32),rgba(0,0,0,.6))}
 /* Beim Ziehen hebt sich die Linse ab und wird klarer */
-.tabs.drag .lens{scale:1.07 1.14;background:linear-gradient(180deg,light-dark(rgba(255,255,255,.55),rgba(255,255,255,.18)),light-dark(rgba(255,255,255,.18),rgba(255,255,255,.06)));-webkit-backdrop-filter:blur(1.5px) saturate(220%) brightness(1.1);backdrop-filter:blur(1.5px) saturate(220%) brightness(1.1);
+.tabs.drag .lens{scale:1.07 1.14;background:linear-gradient(180deg,light-dark(rgba(255,255,255,.5),rgba(255,255,255,.2)),transparent 75%),linear-gradient(90deg,color-mix(in srgb,var(--a) 34%,transparent),color-mix(in srgb,var(--b) 34%,transparent));-webkit-backdrop-filter:blur(1.5px) saturate(220%) brightness(1.1);backdrop-filter:blur(1.5px) saturate(220%) brightness(1.1);
   box-shadow:inset 0 0 0 1px light-dark(rgba(255,255,255,.95),rgba(255,255,255,.34)),inset 0 3px 8px light-dark(rgba(255,255,255,.7),rgba(255,255,255,.22)),inset 0 -3px 8px rgba(0,0,0,.08),0 14px 26px -8px rgba(0,0,0,.4)}
 .tab{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;border-radius:999px;color:light-dark(#3a3a3c,#d6d6db);font-size:11px;font-weight:600;letter-spacing:.01em;white-space:nowrap;transition:color .2s}
 .tab svg{width:25px;height:25px;transition:transform .25s cubic-bezier(.2,1.3,.4,1)}.tab:active svg{transform:scale(.9)}
-.tab.on{color:light-dark(#0056b3,#a9d3ff)}.tab.on svg{transform:translateY(-.5px) scale(1.04)}
+.tab{--t:light-dark(#3735b0,#dddcff)}.tab[data-v=form]{--t:light-dark(#054a6a,#d0eeff)}.tab[data-v=trends]{--t:light-dark(#9c0c30,#ffd3dc)}.tab[data-v=routen]{--t:light-dark(#105427,#cdf7d8)}.tab[data-v=daten]{--t:light-dark(#743d00,#fff6e8)}
+.tab.on{color:var(--t)}.tab.on svg{transform:translateY(-.5px) scale(1.04)}
 .tab:focus-visible{outline-offset:-3px}
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){.tabs{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px var(--ink2),0 8px 24px rgba(0,0,0,.2)}.lens{background:var(--fill);box-shadow:none}}
 </style>
@@ -1613,24 +1615,31 @@ $('#bkGo').addEventListener('click', () => {
 
 /* ---------- Navigation mit Glaslinse ---------- */
 const lens = $('#lens'), LN = {x:0, v:0, t:0, raf:0, last:0};
+/* Die Leiste trägt ein Farbband mit der Farbe jeder Ansicht, die Linse zeigt den Ausschnitt darunter. */
+const TC = [[94,92,230],[31,155,209],[255,45,85],[52,168,83],[255,149,0]];
+const bandAt = t => { t = Math.max(0, Math.min(TC.length - 1, t)); const i = Math.min(Math.floor(t), TC.length - 2), k = Math.max(0, Math.min(1, (t - i - .32) / .36)), f = k * k * (3 - 2 * k); return `rgb(${TC[i].map((c, j) => Math.round(c + (TC[i + 1][j] - c) * f))})`; };
+function lensColor() {
+  const ts = document.querySelectorAll('.tab'), step = ts[1].offsetLeft - ts[0].offsetLeft; if (!step) return;
+  const p = (LN.x - ts[0].offsetLeft) / step; lens.style.setProperty('--a', bandAt(p - .27)); lens.style.setProperty('--b', bandAt(p + .27));
+}
 function lensFrame(ts) {
   const dt = Math.min((ts - LN.last) / 1000, 1 / 30); LN.last = ts;
   const w = 2 * Math.PI / .4, n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
   for (let i = 0; i < n; i++) { const a = -w * w * (LN.x - LN.t) - 2 * w * LN.v; LN.v += a * h; LN.x += LN.v * h; }
   const done = Math.abs(LN.x - LN.t) < .3 && Math.abs(LN.v) < 4; if (done) { LN.x = LN.t; LN.v = 0; }
   const st = Math.min(1 + Math.abs(LN.v) / 4000, 1.25);
-  lens.style.transform = `translateX(${LN.x}px) scale(${st},${1 / Math.sqrt(st)})`;
+  lens.style.transform = `translateX(${LN.x}px) scale(${st},${1 / Math.sqrt(st)})`; lensColor();
   LN.raf = done ? 0 : requestAnimationFrame(lensFrame);
 }
 function moveLens(instant) {
   const b = document.querySelector('.tab[aria-current=page]');
   lens.style.width = b.offsetWidth + 'px'; LN.t = b.offsetLeft;
-  if (instant || reduced.matches) { cancelAnimationFrame(LN.raf); LN.raf = 0; LN.x = LN.t; LN.v = 0; lens.style.transform = `translateX(${LN.x}px)`; return; }
+  if (instant || reduced.matches) { cancelAnimationFrame(LN.raf); LN.raf = 0; LN.x = LN.t; LN.v = 0; lens.style.transform = `translateX(${LN.x}px)`; lensColor(); return; }
   if (!LN.raf) { LN.last = performance.now(); LN.raf = requestAnimationFrame(lensFrame); }
 }
 let view = 'heute';
 function show(v, instant) {
-  view = v; document.body.dataset.v = v; barColor();
+  view = v; document.body.dataset.v = v; barFade();
   document.querySelectorAll('.tab').forEach(t => { const on = t.dataset.v === v; t.classList.toggle('on', on); on ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); });
   document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
   renderAll(); window.scrollTo(0, 0); moveLens(instant);
@@ -1640,7 +1649,9 @@ function barColor() {
   const n = (getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) || []).map(Number), c = getComputedStyle(document.body).backgroundColor.startsWith('color(') ? n.map(x => x * 255) : n;
   if (c.length > 2) document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.content = '#' + c.slice(0, 3).map(x => Math.round(x).toString(16).padStart(2, '0')).join(''); });
 }
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', barColor);
+let barEnd = 0, barRaf = 0;   // Statusleiste folgt dem Farbübergang der Seite
+function barFade() { barEnd = performance.now() + 750; if (!barRaf) { const f = t => { barColor(); barRaf = t < barEnd ? requestAnimationFrame(f) : 0; }; barRaf = requestAnimationFrame(f); } }
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', barFade);
 /* Linse mit dem Finger verschieben: folgt 1:1, federt am Rand und rastet beim Loslassen in Schwungrichtung ein. */
 const DG = {id:null, x0:0, off:0, on:false, skip:false, h:[]};
 const tabAt = x => [...document.querySelectorAll('.tab')].reduce((a, b) => Math.abs(b.offsetLeft - x) < Math.abs(a.offsetLeft - x) ? b : a);
@@ -1651,7 +1662,7 @@ $('#tabs').addEventListener('pointermove', e => {
   if (!DG.on) { if (Math.abs(e.clientX - DG.x0) < 8) return; DG.on = true; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.classList.add('drag');
     const L = lens.getBoundingClientRect(), mid = e.clientX >= L.left && e.clientX <= L.right; DG.off = mid ? e.clientX - LN.x : e.currentTarget.getBoundingClientRect().left + L.width / 2; cancelAnimationFrame(LN.raf); LN.raf = 0; }
   const ts = [...document.querySelectorAll('.tab')], lo = ts[0].offsetLeft, hi = ts[ts.length - 1].offsetLeft, raw = e.clientX - DG.off, soft = d => d * .55 * 60 / (60 + .55 * d);
-  LN.x = raw < lo ? lo - soft(lo - raw) : raw > hi ? hi + soft(raw - hi) : raw; lens.style.transform = `translateX(${LN.x}px)`;
+  LN.x = raw < lo ? lo - soft(lo - raw) : raw > hi ? hi + soft(raw - hi) : raw; lens.style.transform = `translateX(${LN.x}px)`; lensColor();
   DG.h.push([e.timeStamp, e.clientX]); if (DG.h.length > 5) DG.h.shift(); mark(tabAt(LN.x));
 });
 const endDrag = (e, cancel) => {
