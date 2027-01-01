@@ -2,15 +2,13 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KN/8xKtzr3CZR6YDyM192oF5jkIqgiq9ZzQ9pl6ZiQ0=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KxdRcLKrs5eLnMeQJdpR13qKQRYPXxbo9qVYaRkv1Gs=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Persönliches Fitness-Dashboard mit Trends, Formkurve und Tagesempfehlung.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Formkurve">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -49,12 +47,15 @@ body[data-v=form]{--m1:light-dark(rgba(31,155,209,.22),rgba(31,155,209,.30));--m
 body[data-v=trends]{--m1:light-dark(rgba(255,45,85,.12),rgba(255,45,85,.20));--m2:light-dark(rgba(255,149,0,.16),rgba(255,149,0,.17));--m3:light-dark(rgba(94,92,230,.16),rgba(94,92,230,.28))}
 body[data-v=routen]{--m1:light-dark(rgba(52,199,89,.20),rgba(29,122,70,.36));--m2:light-dark(rgba(15,157,138,.16),rgba(15,157,138,.24));--m3:light-dark(rgba(50,173,230,.17),rgba(31,155,209,.24))}
 body[data-v=daten]{--m1:light-dark(rgba(50,173,230,.16),rgba(31,155,209,.22));--m2:light-dark(rgba(142,142,147,.16),rgba(142,142,147,.16));--m3:light-dark(rgba(94,92,230,.13),rgba(94,92,230,.22))}
-body::before{content:"";position:fixed;inset:-10vh 0;z-index:-1;pointer-events:none;background:radial-gradient(90vw 46vh at 8% 12%,var(--m1),transparent 70%),radial-gradient(95vw 50vh at 105% 48%,var(--m2),transparent 70%),radial-gradient(100vw 44vh at 12% 92%,var(--m3),transparent 70%)}
-@media (prefers-contrast:more){body::before{display:none}}
+/* Direkt auf body, nie als fixierte Ebene: iOS beginnt fixierte Ebenen erst unter der Statusleiste und malt darüber einen Balken. Kachel wiederholt sich nahtlos. */
+body{background-image:radial-gradient(110vw 42vh at 6% 0,var(--m1),transparent 72%),radial-gradient(110vw 42vh at 6% 100%,var(--m1),transparent 72%),radial-gradient(100vw 46vh at 106% 40%,var(--m2),transparent 72%),radial-gradient(100vw 42vh at 4% 70%,var(--m3),transparent 72%);background-size:100% 150vh;background-repeat:repeat-y}
+@media (prefers-contrast:more){body{background-image:none}}
 @media (prefers-reduced-motion:reduce){body,.lens,.tab,.tab svg{transition:none!important}.tabs.drag .lens{scale:1}}
 .card,.stat,.group,details{background:var(--pane)!important}
 .card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px}
 .sec{margin:22px 16px 6px;font-size:13px;font-weight:600;color:var(--ink2);letter-spacing:.01em}
+.smpn p{margin:0;font-size:15px}.smpn b{display:block;font-size:17px;margin-bottom:2px}.card.smpn[hidden]{display:none}
+.smp{flex:none;display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--fill);color:var(--ink);font-size:12px;font-weight:600;letter-spacing:0;vertical-align:middle}
 .sample{margin:0 4px 14px;font-size:13px;color:var(--ink2)}
 .ready{padding:20px}
 .ready .lvl{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;color:var(--ink2)}
@@ -82,7 +83,7 @@ body::before{content:"";position:fixed;inset:-10vh 0;z-index:-1;pointer-events:n
   <section class="view" id="v-heute">
     <h1>Heute</h1>
     <p class="sub" id="today"></p>
-    <p class="sample" id="sampleNote" hidden>Beispieldaten. Unter «Daten» importierst du deine eigenen Werte.</p>
+    <div class="card smpn" hidden><p><b>Erfundene Beispieldaten</b>Das sind nicht deine Trainings. Deine Werte liegen nur auf dem Gerät, auf dem du sie importiert hast.</p><button class="txtbtn" data-import>Eigene Daten laden</button></div>
     <div class="card ready" id="ready"></div>
     <div class="card lastw" id="lastw"></div>
     <div class="card" id="week"></div>
@@ -149,6 +150,7 @@ body::before{content:"";position:fixed;inset:-10vh 0;z-index:-1;pointer-events:n
   <section class="view" id="v-form" hidden>
     <h1>Form</h1>
     <p class="sub" id="fsub"></p>
+    <div class="card smpn" hidden><p><b>Erfundene Beispieldaten</b>Das sind nicht deine Trainings. Deine Werte liegen nur auf dem Gerät, auf dem du sie importiert hast.</p><button class="txtbtn" data-import>Eigene Daten laden</button></div>
     <div class="seg" role="group" aria-label="Zeitraum" id="frange">
       <button data-r="90">3 Monate</button><button data-r="180">6 Monate</button><button data-r="365">1 Jahr</button>
     </div>
@@ -161,6 +163,7 @@ body::before{content:"";position:fixed;inset:-10vh 0;z-index:-1;pointer-events:n
   <section class="view" id="v-trends" hidden>
     <h1>Trends</h1>
     <p class="sub">Schnitt der letzten 7 Tage, verglichen mit den 28 Tagen davor. Antippen für Details.</p>
+    <div class="card smpn" hidden><p><b>Erfundene Beispieldaten</b>Das sind nicht deine Trainings. Deine Werte liegen nur auf dem Gerät, auf dem du sie importiert hast.</p><button class="txtbtn" data-import>Eigene Daten laden</button></div>
     <div id="cards"></div>
   </section>
 
@@ -525,12 +528,12 @@ function readiness() {
 }
 
 /* ---------- Heute ---------- */
+const smp = () => data.sample ? '<span class="smp">Beispiel</span>' : '';
 function renderToday() {
   $('#today').textContent = new Date().toLocaleDateString('de-CH', {weekday:'long', day:'numeric', month:'long'});
-  $('#sampleNote').hidden = !data.sample;
   const r = readiness();
   $('#ready').dataset.l = r.lvl;
-  $('#ready').innerHTML = `<div class="lvl"><span class="dots" aria-hidden="true">${[1,2,3,4].map(i => `<i class="${i <= r.lvl ? 'on' : ''}"></i>`).join('')}</span>Empfehlung</div>
+  $('#ready').innerHTML = `<div class="lvl"><span class="dots" aria-hidden="true">${[1,2,3,4].map(i => `<i class="${i <= r.lvl ? 'on' : ''}"></i>`).join('')}</span>Empfehlung${smp()}</div>
     <h2>${r.title}</h2><p>${r.text}</p>
     ${r.why.length ? `<ul class="why">${r.why.map(w => `<li><span>${w[0]}</span><span>${w[1]}</span></li>`).join('')}</ul>` : ''}
     <p class="note">Hinweis, keine medizinische Beratung. Hör auf deinen Körper.</p>`;
@@ -1345,7 +1348,7 @@ function renderLast() {
   if (!w) { const k = dayKeys().filter(k => val(k, 'wmin') > 0).pop();
     el.innerHTML = `<div class="wxh"><h3>Letztes Training</h3></div><p class="muted">${k ? `Am ${nice(k)} ${fmt(val(k, 'wmin'))} Min. Details und Bewertung gibt es nach dem nächsten Import.` : 'Noch kein Training erfasst.'}</p><button class="txtbtn" data-goto="daten">Daten verbinden</button>`; return; }
   const r = rate(w);
-  el.innerHTML = `<div class="wxh"><h3>Letztes Training</h3><span class="per">${wday(w.t)}, ${new Date(w.t).toLocaleTimeString('de-CH', {hour:'2-digit', minute:'2-digit'})}</span></div>
+  el.innerHTML = `<div class="wxh"><h3>Letztes Training${smp()}</h3><span class="per">${wday(w.t)}${data.sample ? '' : ', ' + new Date(w.t).toLocaleTimeString('de-CH', {hour:'2-digit', minute:'2-digit'})}</span></div>
     <div class="lhead">${sportIcon(w)}<div><p class="pt">${esc(wname(w))}</p><p class="verd"><b>${r.title}</b></p></div></div><p style="margin:10px 0 12px">${r.text}</p>
     <ul class="why">${r.rows.map(x => `<li><span>${x[0]}</span><span>${x[1]}</span></li>`).join('')}</ul>`;
 }
@@ -1361,7 +1364,7 @@ function renderWeek(lvl) {
   else if (wd >= 4) { t = 'Wochenendtraining erledigt'; x = wd < 6 ? 'Ein zweites lockeres Training ist ein Bonus.' : 'Gute Woche.'; }
   else if (wd === 0) { t = 'Heute ist MRL-Training'; x = 'Montag 20:30 bis 22:00. Ausfälle stehen auf mr-loehningen.ch.'; }
   else { t = cells[0].c === 'mrl' ? 'MRL-Training erledigt' : 'Nächstes Training am Wochenende'; x = 'Dein eigenes Training ist für Freitag, Samstag oder Sonntag vorgesehen.'; }
-  $('#week').innerHTML = `<div class="wxh"><h3>Diese Woche</h3><span class="per">${fmt(total)} Min</span></div>
+  $('#week').innerHTML = `<div class="wxh"><h3>Diese Woche${smp()}</h3><span class="per">${fmt(total)} Min</span></div>
     <ul class="week">${cells.map(c => `<li class="${c.c}${c.i === wd ? ' now' : ''}" aria-label="${DOW[(c.i + 1) % 7]}: ${c.min ? fmt(c.min) + ' Minuten' + (c.c === 'mrl' ? ', MRL-Training' : c.ski ? ', Skifahren' : '') : 'kein Training'}">${c.n}<b>${c.min >= 1 ? fmt(c.min) : ''}</b></li>`).join('')}</ul>
     <p class="leg"><span><i class="sq" style="background:#0f6f99"></i>eigenes Training</span><span><i class="sq" style="background:var(--mrl)"></i>MRL</span>${cells.some(c => c.ski) ? '<span><i class="sq" style="background:var(--ski)"></i>Ski</span>' : ''}</p>
     <p class="verd" style="margin-bottom:0"><b>${t}</b>${x}</p>${old && !data.sample ? `<p class="note">Stand der Daten: ${nice(last).replace(/\.$/, '')}.</p>` : ''}`;
@@ -1661,7 +1664,8 @@ function focusSel() {
   return `#v-${view} [${at}="${CSS.escape(a.getAttribute(at))}"]`;
 }
 function keepFocus(run) { const q = focusSel(); run(); if (q && !document.activeElement?.matches(q)) $(q)?.focus({preventScroll:true}); }
-function renderAll() { keepFocus(draws); }
+function renderAll() { document.querySelectorAll('.smpn').forEach(n => { n.hidden = !data.sample; }); keepFocus(draws); }
+document.querySelectorAll('[data-import]').forEach(b => b.addEventListener('click', () => { show('daten'); scrollTo(0, 0); }));
 function draws() { memo = {}; clearMaps(); if (view === 'heute') renderToday(); else if (view === 'trends') renderTrends(); else if (view === 'routen') renderRoutes(); else if (view === 'form') renderForm(); else renderData(); }
 show('heute', true);
 garminSync();
