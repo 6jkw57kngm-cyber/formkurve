@@ -2,7 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jhw6VZd/hTnfLsacCkWR+6MSkKe521DBO8aeWJBr4t8=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Fco3VxPptUvqQ5PWfkH7lSPF57KRAAXDWWrXgq5mixY=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Persönliches Fitness-Dashboard mit Trends, Formkurve und Tagesempfehlung.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -96,9 +96,13 @@ h1{margin:8px 4px 2px;font-size:34px;line-height:1.1;font-weight:700;letter-spac
 .adapt{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--fill);font-size:15px}.adapt p{margin:0}
 .pg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
 .pg span{display:block;font-size:13px;color:var(--ink2)}.pg b{font-size:24px;font-weight:600;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
-.tform{margin-top:6px}.tin{display:grid;grid-template-columns:1fr .8fr 1.4fr;gap:8px}
+.tform{margin-top:6px}.tin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.5fr);gap:8px}
 .tin label{display:flex;flex-direction:column;font-size:13px;color:var(--ink2);gap:4px}
-.tin input{min-height:44px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);font:inherit;font-size:16px;padding:0 10px;width:100%}
+.tin input{min-height:44px;border:0;border-radius:10px;background:var(--fill);color:var(--ink);font:inherit;font-size:16px;padding:0 10px;width:100%;height:44px;margin:0;-webkit-appearance:none;appearance:none}
+.tin input::-webkit-date-and-time-value{text-align:left;margin:0}
+.srch.r[type=date]{-webkit-appearance:none;appearance:none;height:44px;padding:0;margin:0}
+.srch.r[type=date]::-webkit-date-and-time-value{text-align:right;margin:0}
+.tests{margin:12px 0 0;padding:0;list-style:none}.tests li{display:flex;align-items:center;justify-content:space-between;border-top:.5px solid var(--line);font-size:15px;font-variant-numeric:tabular-nums}
 .primary{display:block;width:100%;min-height:50px;margin-top:12px;border-radius:12px;background:var(--accentbg);color:#fff;font-weight:600}
 .primary:active{transform:scale(.98)}
 .tag{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--fill);font-size:13px;font-weight:600;white-space:nowrap}
@@ -830,8 +834,12 @@ $('#fShortcut').addEventListener('change', e => { if (e.target.files.length) han
 const SP = {
   run:{n:'Laufen', v:'gelaufen', eq:100, def:10, typ:50, easy:[30,45]},
   bike:{n:'Velo', v:'gefahren', eq:60, def:22, typ:100, easy:[45,75]},
-  hike:{n:'Wandern', v:'gewandert', eq:67, def:4.5, typ:90, easy:[30,60]}
+  hike:{n:'Wandern', v:'gewandert', eq:67, def:4.5, typ:90, easy:[30,60]},
+  ski:{n:'Ski', v:'gefahren', eq:100, def:25, typ:180, easy:[60,120]}
 };
+/* Kein Mensch läuft so: über 18 km/h (Höhenmeter eingerechnet) oder über 3 km mit mehr als 120 Hm pro km. Meist Ski- oder Velofahrten ohne Sportart in der Datei. */
+const fakeRun = (km, hm, h) => h > 0 && km > 0 && ((km + (hm || 0) / 100) / h > 18 || (km > 3 && (hm || 0) / km > 120));
+const notRun = (km, hm) => (hm || 0) / km > 40 ? 'ski' : 'bike';
 const rad = x => x * Math.PI / 180;
 const hav = (a, b) => { const dLa = rad(b[0] - a[0]), dLo = rad(b[1] - a[1]); const h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLo / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(h)); };
 const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -856,6 +864,9 @@ function sampleRoutes() {
 let routes = store.get('fk-routes', null);
 if (!routes) { routes = sampleRoutes(); store.set('fk-routes', routes); }
 const saveRoutes = () => store.set('fk-routes', routes);
+{ let n = 0; // früher importierte Ski- und Velofahrten, die als Lauf gespeichert sind, richtig einordnen
+  for (const r of routes) if (r.sport === 'run' && !r.ok && !r.sample && r.hrs.length && fakeRun(r.km, r.hm, median(r.hrs))) { r.sport = notRun(r.km, r.hm); r.guess = true; r.name = r.name.replace(/^Laufen /, SP[r.sport].n + ' '); n++; }
+  if (n) saveRoutes(); }
 
 function parseGPX(text, file) {
   const pts = [], re = /<(?:trkpt|rtept)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:trkpt|rtept)>)/g; let m;
@@ -881,7 +892,7 @@ function parseGPX(text, file) {
   const ele = [];
   if (pts.some(p => p[2] != null)) { let j = 0; for (let k = 0; k < 120; k++) { const tg = dist * k / 119; while (j < cum.length - 1 && cum[j] < tg) j++; ele.push(pts[j][2] != null ? Math.round(pts[j][2]) : null); } }
   const t0 = (pts.find(p => p[3]) || [])[3];
-  const sport = /bike|velo|rad|cycl|mtb|gravel|biking|ride/.test(hint) ? 'bike' : /run|lauf|jog|trail/.test(hint) ? 'run' : /hik|wander|walk|geh|spazier/.test(hint) ? 'hike' : null;
+  const sport = /\bski|snowboard|piste/.test(hint) ? 'ski' : /bike|velo|rad|cycl|mtb|gravel|biking|ride/.test(hint) ? 'bike' : /run|lauf|jog|trail/.test(hint) ? 'run' : /hik|wander|walk|geh|spazier/.test(hint) ? 'hike' : null;
   if (/^route[\s_-]/i.test(name)) name = '';
   return {id:Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name:name.slice(0, 60), sport, km:+(dist / 1000).toFixed(2), hm:Math.round(up),
     pts:line, ele, start:line[0], mid:line[line.length >> 1], end:line[line.length - 1], dates:t0 ? [new Date(t0).toISOString()] : [], hrs:moving > 300 ? [moving / 3600] : [], log:t0 && moving > 300 ? [[t0, +(moving / 60).toFixed(1), hrs.length ? Math.round(avg(hrs)) : null]] : [], file};
@@ -891,6 +902,7 @@ function finishRoute(r) {
     if (r.hrs.length) { const v = r.km / r.hrs[0]; r.sport = v > 15 ? 'bike' : v > 6.5 ? 'run' : 'hike'; }
     else { r.sport = r.km > 25 ? 'bike' : 'run'; r.guess = true; }
   }
+  if (r.sport === 'run' && r.hrs.length && fakeRun(r.km, r.hm, median(r.hrs))) { r.sport = notRun(r.km, r.hm); r.guess = true; }
   if (!r.name) r.name = `${SP[r.sport].n} ${fmt(r.km, 1)} km` + (r.dates.length ? ` · ${new Date(r.dates[0]).toLocaleDateString('de-CH', {day:'numeric', month:'short'})}` : '');
   return r;
 }
@@ -1020,7 +1032,7 @@ const rstatus = t => { $('#rstatus').textContent = t; };
 function renderRoutes() {
   $('#rsample').hidden = !routes.some(r => r.sample);
   $('#rsub').textContent = routes.length ? `${routes.length} ${routes.length === 1 ? 'Route' : 'Routen'}` : 'Noch keine Routen';
-  const groups = ['run','bike','hike'].map(s => [s, routes.filter(r => r.sport === s).sort((a, b) => (b.dates[b.dates.length - 1] || '').localeCompare(a.dates[a.dates.length - 1] || ''))]).filter(g => g[1].length);
+  const groups = ['run','bike','hike','ski'].map(s => [s, routes.filter(r => r.sport === s).sort((a, b) => (b.dates[b.dates.length - 1] || '').localeCompare(a.dates[a.dates.length - 1] || ''))]).filter(g => g[1].length);
   $('#rlist').innerHTML = groups.length ? groups.map(([s, list]) => `<p class="sec">${SP[s].n}</p><div class="group">${list.map(r => {
     const open = r.id === openId;
     return `<button class="rrow" data-id="${r.id}" aria-expanded="${open}"><span class="mini">${outline(r, true)}</span>
@@ -1029,14 +1041,14 @@ function renderRoutes() {
       <div class="map"></div>${profile(r)}
       <p class="muted">${r.dates.length ? `${r.dates.length}× ${SP[r.sport].v}, zuletzt ${niceISO(r.dates[r.dates.length - 1])}` : 'Geplante Tour, noch nie absolviert'}${r.guess ? ' · Sportart geschätzt, bitte prüfen' : ''}</p>
       <p class="lbl">Sportart</p>
-      <div class="seg" role="group" aria-label="Sportart" data-sp="${r.id}">${['run','bike','hike'].map(k => `<button data-s="${k}" aria-pressed="${k === r.sport}">${SP[k].n}</button>`).join('')}</div>
+      <div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))" role="group" aria-label="Sportart" data-sp="${r.id}">${['run','bike','hike','ski'].map(k => `<button data-s="${k}" aria-pressed="${k === r.sport}">${SP[k].n}</button>`).join('')}</div>
       <button class="txtbtn bad" data-del="${r.id}">${delArm === r.id ? 'Nochmals tippen zum Löschen' : 'Route löschen'}</button></div>` : '');
   }).join('')}</div>`).join('') : '<div class="card empty">Noch keine Routen. Importiere GPX-Dateien oder den Apple-Health-Export.</div>';
   if (openId) { const r = routes.find(x => x.id === openId); if (r) drawMap(document.querySelector(`[data-det="${openId}"] .map`), r); }
 }
 $('#rlist').addEventListener('click', e => {
   const sp = e.target.closest('[data-sp] button');
-  if (sp) { const r = routes.find(x => x.id === sp.closest('[data-sp]').dataset.sp); r.sport = sp.dataset.s; r.guess = false; saveRoutes(); renderAll(); return; }
+  if (sp) { const r = routes.find(x => x.id === sp.closest('[data-sp]').dataset.sp); r.sport = sp.dataset.s; r.guess = false; r.ok = true; saveRoutes(); renderAll(); return; }
   const del = e.target.closest('[data-del]');
   if (del) {
     const id = del.dataset.del;
@@ -1212,7 +1224,7 @@ let memo = {};
 /* Alle Trainings: importierte plus Läufe aus GPX-Dateien, die sonst fehlen */
 function workouts() {
   if (memo.w) return memo.w;
-  const N = {run:'Laufen', bike:'Velo', hike:'Wandern'}, real = routes.filter(r => !r.sample), extra = [];
+  const N = {run:'Laufen', bike:'Velo', hike:'Wandern', ski:'Ski'}, real = routes.filter(r => !r.sample), extra = [];
   for (const r of real) for (const [t, min, hr] of r.log || (r.dates.length === 1 && r.hrs.length === 1 ? [[Date.parse(r.dates[0]), r.hrs[0] * 60]] : [])) extra.push({t, min:+(+min).toFixed(1), type:N[r.sport], km:r.km, hm:r.hm, ...(hr ? {hr} : {})});
   return memo.w = single([...data.w.map(w => ({...w, g:1})), ...extra]).map(w => ({...w, mrl:isMrl(w)}));
 }
@@ -1282,6 +1294,7 @@ function defaultPlan() {
   return {name:'Schmerlat-Runde', km:9.18, hm:88, goal:2400, race:far ? '2027-03-27' : dadd(t, 84), ref:null, tests:[]};
 }
 let plan = store.get('fk-plan', null);
+if (plan) plan.tests = plan.tests.filter((t, i, a) => a.findIndex(x => x.date === t.date && x.sec === t.sec && x.km === t.km) === i); // doppelte Einträge
 if (!plan) { plan = defaultPlan(); store.set('fk-plan', plan); }
 const savePlan = () => store.set('fk-plan', plan);
 /* Trainingsform: exponentiell gewichteter Schnitt der Tagesbelastung, hochgerechnet auf Minuten pro Woche */
@@ -1290,7 +1303,7 @@ function formCurve() {
   const ks = Object.keys(data.days).sort(), ws = workouts(), first = [ks[0], ws[0] && key(new Date(ws[0].t))].filter(Boolean).sort()[0], today = key(new Date());
   const end = [ks[ks.length - 1], ws.length && key(new Date(ws[ws.length - 1].t))].filter(Boolean).sort().pop(); if (!first) return memo.f = null;
   const mh = median(ws.filter(w => w.hr && real(w)).map(w => w.hr)), L = {};
-  for (const w of ws) { const k = key(new Date(w.t)), f = w.type === 'Gehen' ? .5 : w.hr && mh ? Math.min(1.6, Math.max(.6, (w.hr / mh) ** 2)) : 1; L[k] = (L[k] || 0) + w.min * f; }
+  for (const w of ws) { const k = key(new Date(w.t)), f = w.type === 'Gehen' || w.type === 'Ski' ? .5 : w.hr && mh ? Math.min(1.6, Math.max(.6, (w.hr / mh) ** 2)) : 1; L[k] = (L[k] || 0) + w.min * f; }
   const n = ddiff(first, end > today ? today : end) + 1, load = Array.from({length:n}, (_, i) => { const k = dadd(first, i); return L[k] ?? (val(k, 'wmin') || 0); });
   const a = 1 - Math.exp(-1 / 42), b = 1 - Math.exp(-1 / 7), s0 = sum(load.slice(0, 28)) / Math.min(28, n); let c = s0, t = s0; const fit = {}, fat = {};
   load.forEach((x, i) => { c += (x - c) * a; t += (x - t) * b; const k = dadd(first, i); fit[k] = c * 7; fat[k] = t * 7; });
@@ -1299,7 +1312,7 @@ function formCurve() {
 /* Läufe auf die Zielstrecke umgerechnet (Riegel, 100 Hm ≈ 1 km) */
 function raceTimes() {
   const flat = plan.km + plan.hm / 100, T = (sec, km, hm) => sec * (flat / (km + (hm ?? km * plan.hm / plan.km) / 100)) ** 1.06;
-  const p = workouts().filter(w => w.type === 'Laufen' && w.km >= 3 && w.km / (w.min / 60) > 6 && w.km / (w.min / 60) < 22).map(w => ({k:key(new Date(w.t)), s:T(w.min * 60, w.km, w.hm)}));
+  const p = workouts().filter(w => w.type === 'Laufen' && w.km >= 3 && w.km / (w.min / 60) > 6 && !fakeRun(w.km, w.hm, w.min / 60)).map(w => ({k:key(new Date(w.t)), s:T(w.min * 60, w.km, w.hm)}));
   for (const x of [...plan.tests, ...(plan.ref ? [plan.ref] : [])]) if (!p.some(y => y.k === x.date && Math.abs(y.s - T(x.sec, x.km)) < 60)) p.push({k:x.date, s:T(x.sec, x.km), test:true});
   return p.sort((a, b) => a.k.localeCompare(b.k));
 }
@@ -1325,7 +1338,7 @@ function renderForm() {
       <details style="margin:8px 0 0;background:none"><summary style="padding:6px 0">Gelaufene Zeit eintragen</summary><form class="tform" id="tform"><div class="tin">
         <label>Zeit<input name="t" inputmode="text" placeholder="44:30" autocomplete="off"></label><label>km<input name="km" inputmode="decimal" value="${fmt(plan.km, 2)}"></label><label>Datum<input name="d" type="date" value="${today}"></label></div>
         <button class="primary" type="submit">Speichern</button></form>
-        ${plan.tests.length ? `<p class="note" style="padding:0">Eingetragen: ${plan.tests.map(x => `${nice(x.date)} ${tf(x.sec)} (${fmt(x.km, 2)} km)`).join(' · ')}</p>` : ''}</details><p class="status" style="margin:0" id="tstatus" role="status"></p></div>
+        ${plan.tests.length ? `<ul class="tests">${plan.tests.map((x, i) => `<li><span>${nice(x.date)} · ${tf(x.sec)} · ${fmt(x.km, 2)} km</span><button type="button" class="txtbtn bad" style="margin:0" data-tdel="${i}" aria-label="Zeit vom ${nice(x.date)} löschen">Löschen</button></li>`).join('')}</ul>` : ''}</details><p class="status" style="margin:0" id="tstatus" role="status"></p></div>
     <div class="card"><h2>Trainingswochen</h2><p class="muted" style="margin-top:2px">Ø ${fmt(wk.slice(0, -1).reduce((q, w) => q + w.mrl + w.own, 0) / (WN - 1))} Min pro Woche in den letzten neun Wochen</p>
       ${plotHTML('wp', 'Trainingsminuten pro Woche, zehn Wochen', `<div class="axis"><span>${nice(wk[0].a)}</span><span style="margin-right:46px">diese Woche</span></div>`)}
       <p class="leg"><span><i class="sq" style="background:var(--wmin)"></i>eigenes Training</span><span><i class="sq" style="background:var(--mrl)"></i>MRL</span></p></div>`;
@@ -1355,8 +1368,11 @@ document.addEventListener('submit', e => {
   if (e.target.id !== 'tform') return; e.preventDefault();
   const fd = new FormData(e.target), sec = parseT(fd.get('t')), km = parseFloat(String(fd.get('km')).replace(',', '.')), d = String(fd.get('d'));
   if (!(sec > 60) || !(km > 1) || !/^\d{4}-\d\d-\d\d$/.test(d) || d > key(new Date())) { $('#tstatus').textContent = 'Bitte Zeit (z. B. 44:30), Distanz und Datum angeben.'; return; }
+  if (plan.tests.some(x => x.date === d && x.sec === sec && x.km === km)) { $('#tstatus').textContent = 'Diese Zeit ist bereits eingetragen.'; return; }
   plan.tests.push({date:d, sec, km}); savePlan(); renderForm(); $('#tstatus').textContent = 'Gespeichert. Die Schätzung ist neu berechnet.';
 });
+
+$('#fcards').addEventListener('click', e => { const b = e.target.closest('[data-tdel]'); if (!b) return; plan.tests.splice(+b.dataset.tdel, 1); savePlan(); renderForm(); $('#fcards details').open = true; $('#tstatus').textContent = 'Zeit gelöscht.'; });
 
 /* ---------- Garmin direkt und Mitteilungen ---------- */
 /* GitHub Actions (sync/abgleich.mjs) holt die Daten bei Garmin und legt sie verschlüsselt ab. Der Schlüssel entsteht hier und steckt im Einrichtungscode. */
@@ -1460,7 +1476,7 @@ function cleanBackup(b) {
     const o = {id:'b' + i + Date.now().toString(36), name:txt(r.name, 60), sport:r.sport, km:r.km, hm:r.hm, pts, ele:arr(r.ele).slice(0, 120).map(e => num(e, -500, 9000) ? e : null),
       start:pts[0], mid:pts[pts.length >> 1], end:pts[pts.length - 1], dates:arr(r.dates).filter(d => !isNaN(Date.parse(d))).map(d => new Date(d).toISOString()).sort(), hrs:arr(r.hrs).filter(h => num(h, .01, 200))};
     if (r.log) o.log = arr(r.log).filter(x => Array.isArray(x) && num(x[0], 1e11, 1e13) && num(x[1], 1, 1e4)).map(x => [x[0], x[1], num(x[2], 30, 240) ? x[2] : null]);
-    if (r.sample) o.sample = true; if (r.guess) o.guess = true; return o;
+    if (r.ok) o.ok = true; if (r.sample) o.sample = true; if (r.guess) o.guess = true; return o;
   }).filter(Boolean);
   const p = b.plan || {}, run = t => t && num(t.sec, 60, 360000) && num(t.km, .5, 200) && DK(t.date) ? {sec:t.sec, km:t.km, date:t.date} : null;
   let pl = defaultPlan();
