@@ -36,7 +36,7 @@ Eigentümer: Dominik. Antworten und UI-Texte auf Deutsch, Schweizer Schreibweise
 | Form | `formCurve()` – exponentieller Schnitt der Tagesbelastung über 42 (Form) und 7 Tage (Ermüdung), Puls gewichtet quadratisch; `raceTimes()` – Läufe ab 3 km auf die Zielstrecke umgerechnet (Riegel 1,06; 100 Hm ≈ 1 km); Schätzung = Bestwert der letzten 42 Tage |
 | Diagramm | `plot(id, o)` zeichnet Linien, Punkte, Balken und Ziellinie, mit Ablesen per Berührung oder Pfeiltasten |
 | Garmin direkt und Mitteilungen | `sync/abgleich.mjs` läuft in `.github/workflows/abgleich.yml`: holt über die offizielle Garmin Connect Personal API, verschlüsselt, legt ab und schickt am Wochenende eine Push-Mitteilung (VAPID, ohne Inhalt). Geheimnisse `FORMKURVE_CODE` (aus der App) und `GARMIN_API_KEY`. Protokolle sind öffentlich: nie Werte ausgeben. Garmin erlaubt keine Abrufe direkt aus dem Browser (CORS). **Apple Health hat immer Vorrang** (Dominik trägt meist die Apple Watch), Garmin füllt nur Lücken. Beide Quellen bleiben getrennt gespeichert und werden erst beim Lesen zusammengeführt (`val`, `workouts`), nie dauerhaft vermischen. HRV stammt für den ganzen Verlauf aus einer Quelle (`hrvSrc`). Protokoll: nur Texte der Klasse `Meldung`. Werte, die nur Garmin misst (`GONLY`), sind standardmässig ausgeschaltet |
-| Aufbau von «Heute» | Kurz halten: `gauge()` zeigt die Stufe, darunter die Gründe als Farbbalken, Wetter als Stundenband (nur echte Warnungen sofort sichtbar), Kacheln für Route und letztes Training, Woche, Messwerte. Ausführliche Texte erst nach Antippen: `data-more` mit `opn`, `exp()`, `ex()`; Inhalt ist nur im DOM, wenn aufgeklappt |
+| Aufbau von «Heute» | Kurz halten: Karte mit Empfehlung, Stufe als vier Striche und den Gründen als Farbbalken, Wetter als Stundenband (nur echte Warnungen sofort sichtbar), Kacheln für Route und letztes Training, Woche, Messwerte. Ausführliche Texte erst nach Antippen: `data-more` mit `opn`, `exp()`, `ex()`; Inhalt ist nur im DOM, wenn aufgeklappt |
 | Navigation mit Glaslinse | Tab-Wechsel, Linse per Feder |
 
 ### Empfehlungsregel (`readiness`)
@@ -50,7 +50,7 @@ Dauer = (km + Hm/Faktor) / eigenes Tempo (Laufen 100, Velo 60, Wandern 67 Hm pro
 - Lokal starten: `python3 -m http.server 8000` im Projektordner, dann http://localhost:8000. Der Service Worker läuft nur unter https.
 - Test des Abgleichs: `node --test tests/sync.test.mjs`. Tests der App: `pip install playwright && playwright install chromium`, dann `npm install --prefix tests fflate@0.8.2 leaflet@1.9.4` und `python3 tests/run.py`. Der Test erzeugt Testdaten, importiert sie und misst die Tab-Leiste (gleiche Abstände ±1 px, keine umbrechenden Beschriftungen, keine Überbreite bei 320 px, Trefferflächen ≥ 44 px).
 - Nach jeder Änderung an Layout oder Tab-Leiste: Test laufen lassen, nicht nach Augenmass beurteilen.
-- **Bei jeder Veröffentlichung `CACHE` in `sw.js` hochzählen** (formkurve-v19 → v20 …; nur Caches mit `formkurve-` löschen, andere Apps teilen die Adresse), sonst lädt das iPhone die alte Version.
+- **Bei jeder Veröffentlichung `CACHE` in `sw.js` hochzählen** (formkurve-v20 → v21 …; nur Caches mit `formkurve-` löschen, andere Apps teilen die Adresse), sonst lädt das iPhone die alte Version.
 
 ## Prüfungen auf GitHub
 

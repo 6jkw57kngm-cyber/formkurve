@@ -2,7 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-B42FoK9LmoVqxoVRTOGD1Nw2qbwRp+a/SnZa/TWpqaY=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qNYekFybquAngYJrc2qYxs0s7Y2XEUDiKc8OOdcc/pI=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Persönliches Fitness-Dashboard mit Trends, Formkurve und Tagesempfehlung.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -62,9 +62,10 @@ body{background-color:var(--top);background-image:radial-gradient(100vw 46vh at 
 .sample{margin:0 4px 14px;font-size:13px;color:var(--ink2)}
 .ready{--lv:var(--ink2);margin-bottom:14px}
 .ready[data-l="1"]{--lv:var(--l1)}.ready[data-l="2"]{--lv:var(--l2)}.ready[data-l="3"]{--lv:var(--l3)}.ready[data-l="4"]{--lv:var(--l4)}
-.gauge{position:relative;max-width:300px;margin:-4px auto 10px}.gauge svg{display:block;width:100%;height:auto}
-.gauge .gt{position:absolute;left:0;right:0;top:36%;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
-.gauge h2{margin:0;font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.025em}.gauge p{margin:0;max-width:200px;line-height:1.3}.gauge .gw{font-size:15px;color:var(--ink2)}.gauge .smp{margin:4px 0 0}
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px;margin-bottom:14px}.hd .sub{margin:0 4px}
+.ready .rt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:16px}.ready h2{margin:0;font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
+.ready .dots{display:flex;flex:none;gap:4px}.ready .dots i{width:16px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 20%,transparent)}.ready .dots i.on{background:var(--lv)}
+.ready .rs{display:flex;justify-content:space-between;align-items:center;margin:8px 0 0}
 .card.sig{margin:0;padding:0 16px;background:linear-gradient(165deg,color-mix(in srgb,var(--lv) 17%,var(--pane)),var(--pane) 62%)!important}
 .sigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:8px;flex:1;min-width:0}
 .sigs span{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ink2);min-width:0}.sigs i{height:4px;border-radius:2px;margin-bottom:3px}.sigs b{font-size:17px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -73,7 +74,7 @@ body{background-color:var(--top);background-image:radial-gradient(100vw 46vh at 
 .mh{margin:0;font:inherit}.mh button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;text-align:left}
 .mh button::after{content:"";flex:none;width:8px;height:8px;margin:-4px 3px 0 auto;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg);transition:transform .2s}.mh button[aria-expanded=true]::after{transform:rotate(-135deg);margin-top:4px}
 .mh .tt{font-size:17px;font-weight:600}.mh .per{margin-left:auto}.mh .per~*{margin-left:0}.mh .per+*{margin-left:0}.mh button:has(.per)::after{margin-left:0}
-.sig .mh button{padding:14px 0}.mh .per,.tb .ts{white-space:nowrap}.tb .ts:only-of-type,.tb>.ts{white-space:normal}
+.sig .mh button{padding:12px 0 14px}.mh .per,.tb .ts{white-space:nowrap}.tb .ts:only-of-type,.tb>.ts{white-space:normal}
 @media (max-width:350px){.sigs{grid-template-columns:repeat(2,minmax(0,1fr))}.tb .ts{white-space:normal}}.ex{padding-bottom:4px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px;align-items:stretch}
 .card.tile{margin:0;padding:0;--c:#0f9d8a;background:linear-gradient(155deg,color-mix(in srgb,var(--c) 24%,var(--pane)),var(--pane) 72%)!important}
@@ -95,8 +96,7 @@ body{background-color:var(--top);background-image:radial-gradient(100vw 46vh at 
 <main class="wrap">
 
   <section class="view" id="v-heute">
-    <h1>Heute</h1>
-    <p class="sub" id="today"></p>
+    <div class="hd"><h1>Heute</h1><p class="sub" id="today"></p></div>
     <div class="card smpn" hidden><p><b>Erfundene Beispieldaten</b>Das sind nicht deine Trainings. Deine Werte liegen nur dort, wo du sie importiert hast. Safari und die App auf dem Home-Bildschirm speichern getrennt.</p><button class="txtbtn" data-import>Eigene Daten laden</button></div>
     <div class="ready" id="ready"></div>
     <div class="card wx" id="wx"></div>
@@ -521,20 +521,20 @@ function readiness() {
   const hrvA = avg(series('hrv', 3)), hrvB = avg(series('hrv', 28, 3));
   if (hrvA != null && hrvB && has(series('hrv', 28, 3), 7)) { n++; const d = (hrvA - hrvB) / hrvB;
     if (d < -.1) score -= 2; else if (d > .05) score += 1;
-    why.push([`HRV ${d < -.1 ? 'unter' : d > .05 ? 'über' : 'in'} deinem Normalbereich`, `${fmt(hrvA)} ms · üblich ${fmt(hrvB)}`, d < -.1 ? -2 : d > .05 ? 1 : 0, 'HRV', `${fmt(hrvA)} ms`, d < -.1 ? '↓' : d > .05 ? '↑' : '', 'HRV tiefer als üblich']); }
+    why.push([`HRV ${d < -.1 ? 'unter' : d > .05 ? 'über' : 'in'} deinem Normalbereich`, `${fmt(hrvA)} ms · üblich ${fmt(hrvB)}`, d < -.1 ? -2 : d > .05 ? 1 : 0, 'HRV', `${fmt(hrvA)} ms`, d < -.1 ? '↓' : d > .05 ? '↑' : '']); }
   const rA = avg(series('rhr', 3)), rB = avg(series('rhr', 28, 3));
   if (rA != null && rB && has(series('rhr', 28, 3), 7)) { n++; const d = rA - rB;
     if (d >= 3) score -= 2; else if (d <= -1) score += 1;
-    why.push([`Ruhepuls ${d >= 3 ? 'erhöht' : d <= -1 ? 'tiefer als üblich' : 'normal'}`, `${fmt(rA)} bpm · üblich ${fmt(rB)}`, d >= 3 ? -2 : d <= -1 ? 1 : 0, 'Ruhepuls', fmt(rA), d >= 3 ? '↑' : d <= -1 ? '↓' : '', 'Ruhepuls erhöht']); }
+    why.push([`Ruhepuls ${d >= 3 ? 'erhöht' : d <= -1 ? 'tiefer als üblich' : 'normal'}`, `${fmt(rA)} bpm · üblich ${fmt(rB)}`, d >= 3 ? -2 : d <= -1 ? 1 : 0, 'Ruhepuls', fmt(rA), d >= 3 ? '↑' : d <= -1 ? '↓' : '']); }
   const vital = n; // HRV oder Ruhepuls mit Vergleichswerten
   const sl = val(key(daysAgo(0)), 'sleep') ?? val(key(daysAgo(1)), 'sleep');
   if (sl != null) { n++; if (sl < 6) score -= 1; else if (sl >= 7.5) score += .5;
-    why.push([sl < 6 ? 'Kurze Nacht' : sl >= 7.5 ? 'Gut geschlafen' : 'Schlaf in Ordnung', `${fmtSleep(sl)} h`, sl < 6 ? -1 : sl >= 7.5 ? 1 : 0, 'Schlaf', `${fmtSleep(sl)} h`, sl < 6 ? '↓' : '', 'Kurze Nacht']); }
+    why.push([sl < 6 ? 'Kurze Nacht' : sl >= 7.5 ? 'Gut geschlafen' : 'Schlaf in Ordnung', `${fmtSleep(sl)} h`, sl < 6 ? -1 : sl >= 7.5 ? 1 : 0, 'Schlaf', `${fmtSleep(sl)} h`, sl < 6 ? '↓' : '']); }
   const a7 = sum(series('wmin', 7)), c28 = sum(series('wmin', 28)) / 4;
   if (c28 > 0 && known[0] <= key(daysAgo(27))) { n++; // erst mit vollen vier Wochen vergleichbar
     const ratio = a7 / c28;
     if (ratio > 1.3) score -= 1; else if (ratio < .8) score += .5;
-    why.push([`Belastung ${ratio > 1.3 ? 'deutlich über' : ratio < .8 ? 'unter' : 'in'} deinem Schnitt`, `${fmt(a7)} Min / 7 Tage`, ratio > 1.3 ? -1 : ratio < .8 ? 1 : 0, 'Belastung', `${fmt(a7)} Min`, ratio > 1.3 ? '↑' : ratio < .8 ? '↓' : '', 'Viel trainiert']); }
+    why.push([`Belastung ${ratio > 1.3 ? 'deutlich über' : ratio < .8 ? 'unter' : 'in'} deinem Schnitt`, `${fmt(a7)} Min / 7 Tage`, ratio > 1.3 ? -1 : ratio < .8 ? 1 : 0, 'Belastung', `${fmt(a7)} Min`, ratio > 1.3 ? '↑' : ratio < .8 ? '↓' : '']); }
   if (!vital) return {lvl:0, title:'Noch zu wenig Daten', text:'Für eine Empfehlung braucht es aktuelle Werte zu HRV oder Ruhepuls und mindestens eine Woche zum Vergleich. Importiere sie unter «Daten».', why};
   if (score <= -3) return {lvl:1, title:'Erholen', text:'Heute Ruhetag oder ein lockerer Spaziergang. Dein Körper zeigt mehrere Belastungszeichen.', why};
   if (score < 0) return {lvl:2, title:'Locker trainieren', text:'30 bis 45 Minuten ruhiges Grundlagentraining, du solltest dich dabei gut unterhalten können. Keine Intervalle.', why};
@@ -546,25 +546,17 @@ function readiness() {
 /* Aufgeklappte Karten auf «Heute», nur für diese Sitzung */
 const opn = new Set(), exp = id => `data-more="${id}" aria-expanded="${opn.has(id)}"`, ex = (id, html) => opn.has(id) ? `<div class="ex">${html}</div>` : '';
 document.addEventListener('click', e => { const b = e.target.closest('[data-more]'); if (b) { const m = b.dataset.more; opn.has(m) ? opn.delete(m) : opn.add(m); renderAll(); } });
-/* Anzeige der Empfehlung: vier Stufen auf einem Bogen, Punkt auf der aktuellen */
-function gauge(l) {
-  const P = (a, r = 118) => { const x = a * Math.PI / 180; return `${(150 + r * Math.cos(x)).toFixed(1)} ${(138 + r * Math.sin(x)).toFixed(1)}`; }, A = 155, W = 57.5, G = 6.5;
-  return `<svg viewBox="0 0 300 202" aria-hidden="true"><g fill="none" stroke-width="18" stroke-linecap="round">${[0, 1, 2, 3].map(i => `<path d="M${P(A + i * W + G)}A118 118 0 0 1 ${P(A + (i + 1) * W - G)}" stroke="var(--l${i + 1})" stroke-opacity="${i < l ? 1 : .24}"/>`).join('')}</g>
-    <circle cx="${P(A + (l - .5) * W).split(' ')[0]}" cy="${P(A + (l - .5) * W).split(' ')[1]}" r="13" fill="#fff" stroke="light-dark(#3a3a3c,#0b0b12)" stroke-width="5"/></svg>`;
-}
-const LV = {1:['Erholen', 'Ruhetag oder Spaziergang'], 2:['Locker', '30 bis 45 Minuten'], 3:['Normal', 'Dein geplantes Training passt'], 4:['Bereit', 'Intervalle oder länger']};
+// Kurztext je Stufe
+const LV = {1:'Ruhetag oder Spaziergang', 2:'30 bis 45 Minuten, ruhig', 3:'Dein geplantes Training passt', 4:'Intervalle oder ein längerer Lauf'};
 const smp = () => data.sample ? '<span class="smp">Beispiel</span>' : '';
 function renderToday() {
   $('#today').textContent = new Date().toLocaleDateString('de-CH', {weekday:'long', day:'numeric', month:'long'});
   const r = readiness();
   $('#ready').dataset.l = r.lvl;
-  const full = `<h3>${r.title}</h3><p>${r.text}</p>${r.why.length ? `<ul class="why">${r.why.map(w => `<li><span>${w[0]}</span><span>${w[1]}</span></li>`).join('')}</ul>` : ''}<p class="note">Hinweis, keine medizinische Beratung. Hör auf deinen Körper.</p>`;
-  if (!r.lvl) $('#ready').innerHTML = `<div class="card sig" style="padding:16px"><div class="ex">${full}</div></div>`;
-  else {
-    const bad = r.why.filter(w => w[2] < 0).sort((a, b) => a[2] - b[2])[0], reason = bad ? bad[6] : r.lvl === 4 ? 'Gut erholt' : 'Alles im Rahmen';
-    $('#ready').innerHTML = `<div class="gauge">${gauge(r.lvl)}<div class="gt"><h2>${LV[r.lvl][0]}</h2><p>${LV[r.lvl][1]}</p><p class="gw">${reason}</p>${smp()}</div></div>
-      <div class="card sig"><div class="mh"><button ${exp('why')}><span class="sr">Gründe für die Empfehlung</span><span class="sigs">${r.why.map(w => `<span><i style="background:var(--l${w[2] <= -2 ? 1 : w[2] < 0 ? 2 : w[2] > 0 ? 4 : 3})"></i>${w[3]}${w[5] ? ' ' + w[5] : ''}<b>${w[4]}</b></span>`).join('')}</span></button></div>${ex('why', full)}</div>`;
-  }
+  const full = `<p>${r.text}</p>${r.why.length ? `<ul class="why">${r.why.map(w => `<li><span>${w[0]}</span><span>${w[1]}</span></li>`).join('')}</ul>` : ''}<p class="note">Hinweis, keine medizinische Beratung. Hör auf deinen Körper.</p>`;
+  $('#ready').innerHTML = `<div class="card sig"><div class="rt"><h2>${r.title}</h2>${r.lvl ? `<span class="dots" role="img" aria-label="Stufe ${r.lvl} von 4">${[1,2,3,4].map(i => `<i class="${i <= r.lvl ? 'on' : ''}"></i>`).join('')}</span>` : ''}</div>
+    ${r.lvl ? `<p class="rs"><span>${LV[r.lvl]}</span>${smp()}</p>
+      <div class="mh"><button ${exp('why')}><span class="sr">Gründe für die Empfehlung</span><span class="sigs">${r.why.map(w => `<span><i style="background:var(--l${w[2] <= -2 ? 1 : w[2] < 0 ? 2 : w[2] > 0 ? 4 : 3})"></i>${w[3]}${w[5] ? ' ' + w[5] : ''}<b>${w[4]}</b></span>`).join('')}</span></button></div>${ex('why', full)}` : `<div class="ex" style="padding:8px 0 14px">${full}</div>`}</div>`;
   const last = m => { for (let i = 0; i < (M[m].rare ? 60 : 3); i++) { const v = val(key(daysAgo(i)), m); if (v != null && !(m === 'wmin' && !v)) return [v, i]; } return [null, 0]; };
   const when = i => ['heute', 'gestern', 'vorgestern'][i] || nice(key(daysAgo(i)));
   const items = cfg.order.filter(m => cfg.on[m] && (BASIC.includes(m) || known(m))).map(m => {
