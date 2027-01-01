@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2778"/><stop offset="1" stop-color="#120f33"/></linearGradient>
+<linearGradient id="k" gradientUnits="userSpaceOnUse" x1="85" y1="345" x2="430" y2="150">
+<stop offset="0" stop-color="#ff3b3f"/><stop offset=".20" stop-color="#ff4a3a"/><stop offset=".34" stop-color="#f0923a"/><stop offset=".47" stop-color="#43d15f"/><stop offset=".68" stop-color="#3ddc68"/><stop offset=".86" stop-color="#ffd60a"/><stop offset="1" stop-color="#ffe03a"/></linearGradient>
+<filter id="g" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="20"/></filter></defs>
+<rect width="512" height="512" fill="url(#b)"/>
+<path d="M85 345L165 302L226 324L300 216L360 249L430 150" fill="none" stroke="url(#k)" stroke-width="34" stroke-linejoin="round" stroke-linecap="round" filter="url(#g)" opacity=".55"/>
+<path d="M85 345L165 302L226 324L300 216L360 249L430 150" fill="none" stroke="url(#k)" stroke-width="32" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="430" cy="150" r="27" fill="#ffe03a"/></svg>

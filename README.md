@@ -9,7 +9,7 @@ Persönliches Dashboard aus Apple-Health-Daten (inkl. Garmin über Apple Health)
 | `index.html` | Die ganze App |
 | `manifest.webmanifest` | Name und Symbol für den Home-Bildschirm |
 | `sw.js` | Service Worker, macht die App offline nutzbar |
-| `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | App-Symbole |
+| `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | App-Symbole, gezeichnet aus `icon.svg` (Kurve von Rot über Grün nach Gelb) |
 
 ## Kostenlos veröffentlichen mit GitHub Pages
 
