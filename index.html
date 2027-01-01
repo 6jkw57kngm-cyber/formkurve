@@ -2,7 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nC+L7FtnxwBnWnueR2vXpyGJz42L4sDBq/v30MEDKBU=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-B42FoK9LmoVqxoVRTOGD1Nw2qbwRp+a/SnZa/TWpqaY=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Persönliches Fitness-Dashboard mit Trends, Formkurve und Tagesempfehlung.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -60,26 +60,37 @@ body{background-color:var(--top);background-image:radial-gradient(100vw 46vh at 
 .smpn p{margin:0;font-size:15px}.smpn b{display:block;font-size:17px;margin-bottom:2px}.card.smpn[hidden]{display:none}
 .smp{flex:none;display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--fill);color:var(--ink);font-size:12px;font-weight:600;letter-spacing:0;vertical-align:middle}
 .sample{margin:0 4px 14px;font-size:13px;color:var(--ink2)}
-.ready{padding:20px}
-.ready .lvl{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;color:var(--ink2)}
-.ready .dots{display:flex;gap:4px}.ready .dots i{width:22px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 16%,transparent)}
-.ready .dots i.on{background:var(--lv)}
-.card.ready{--lv:var(--ink2);background:linear-gradient(165deg,color-mix(in srgb,var(--lv) 17%,var(--pane)),var(--pane) 58%)!important}
+.ready{--lv:var(--ink2);margin-bottom:14px}
 .ready[data-l="1"]{--lv:var(--l1)}.ready[data-l="2"]{--lv:var(--l2)}.ready[data-l="3"]{--lv:var(--l3)}.ready[data-l="4"]{--lv:var(--l4)}
-.ready h2{margin:8px 0 6px;font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.018em}
-.ready p{margin:0 0 12px}
+.gauge{position:relative;max-width:300px;margin:-4px auto 10px}.gauge svg{display:block;width:100%;height:auto}
+.gauge .gt{position:absolute;left:0;right:0;top:36%;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.gauge h2{margin:0;font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.025em}.gauge p{margin:0;max-width:200px;line-height:1.3}.gauge .gw{font-size:15px;color:var(--ink2)}.gauge .smp{margin:4px 0 0}
+.card.sig{margin:0;padding:0 16px;background:linear-gradient(165deg,color-mix(in srgb,var(--lv) 17%,var(--pane)),var(--pane) 62%)!important}
+.sigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:8px;flex:1;min-width:0}
+.sigs span{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--ink2);min-width:0}.sigs i{height:4px;border-radius:2px;margin-bottom:3px}.sigs b{font-size:17px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ready .ex p{margin:0 0 12px}.ready .ex h3{margin:0 0 4px;font-size:20px}
+/* Aufklappen auf «Heute»: Überschrift mit Schaltfläche, Inhalt in .ex */
+.mh{margin:0;font:inherit}.mh button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;text-align:left}
+.mh button::after{content:"";flex:none;width:8px;height:8px;margin:-4px 3px 0 auto;border-right:2px solid var(--ink2);border-bottom:2px solid var(--ink2);transform:rotate(45deg);transition:transform .2s}.mh button[aria-expanded=true]::after{transform:rotate(-135deg);margin-top:4px}
+.mh .tt{font-size:17px;font-weight:600}.mh .per{margin-left:auto}.mh .per~*{margin-left:0}.mh .per+*{margin-left:0}.mh button:has(.per)::after{margin-left:0}
+.sig .mh button{padding:14px 0}.mh .per,.tb .ts{white-space:nowrap}.tb .ts:only-of-type,.tb>.ts{white-space:normal}
+@media (max-width:350px){.sigs{grid-template-columns:repeat(2,minmax(0,1fr))}.tb .ts{white-space:normal}}.ex{padding-bottom:4px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px;align-items:stretch}
+.card.tile{margin:0;padding:0;--c:#0f9d8a;background:linear-gradient(155deg,color-mix(in srgb,var(--c) 24%,var(--pane)),var(--pane) 72%)!important}
+.card.tile.open{grid-column:1/-1;padding:6px 16px 16px}.tiles:has(.open) .tile:not(.open){grid-column:1/-1}
+.tb{display:flex;flex-direction:column;justify-content:space-between;gap:10px;width:100%;height:100%;min-height:158px;padding:14px 16px;text-align:left}.tb:active{opacity:.7}
+.tb .ttl{display:block;font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.tb .ts{display:block;font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums}.tb .tv{display:block;font-size:15px;font-weight:600}
+.tb .top{display:flex;justify-content:space-between;align-items:flex-start}.tb .smp{margin:0}.tb .ol{display:block;height:70px}.tb .ol svg{display:block;width:100%;height:70px}
 .why{margin:0;padding:0;list-style:none;border-top:.5px solid var(--line)}
 .why li{display:grid;grid-template-columns:1fr auto;gap:12px;padding:10px 0;border-bottom:.5px solid var(--line);font-size:15px}
 .why li span:last-child{color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
 .note{font-size:13px;color:var(--ink2);margin:10px 0 0}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
-.stat{background:var(--card);border-radius:16px;padding:14px 16px}
-.stat{background:linear-gradient(155deg,color-mix(in srgb,var(--c) 15%,var(--pane)),var(--pane) 62%)!important}
-.stat .k{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px}
+.stat{background:none!important;min-width:0}.stat .k{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:500;color:var(--ink2);white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;flex:none}
-.stat .v{margin-top:6px;font-size:28px;font-weight:600;letter-spacing:-.015em;font-variant-numeric:tabular-nums;line-height:1.1}
-.stat .v small,.mc .v small{font-size:15px;font-weight:500;color:var(--ink2);margin-left:3px;letter-spacing:0}
-.stat .d{font-size:13px;color:var(--ink2);margin-top:2px}
+.stat .v{margin-top:2px;font-size:22px;font-weight:600;letter-spacing:-.015em;font-variant-numeric:tabular-nums;line-height:1.15}
+.stat .v small,.mc .v small{font-size:15px;font-weight:500;color:var(--ink2);margin-left:3px;letter-spacing:0}.stat .v small{font-size:13px}
+.stat .d{font-size:13px;color:var(--ink2)}
 </style>
 <main class="wrap">
 
@@ -87,12 +98,12 @@ body{background-color:var(--top);background-image:radial-gradient(100vw 46vh at 
     <h1>Heute</h1>
     <p class="sub" id="today"></p>
     <div class="card smpn" hidden><p><b>Erfundene Beispieldaten</b>Das sind nicht deine Trainings. Deine Werte liegen nur dort, wo du sie importiert hast. Safari und die App auf dem Home-Bildschirm speichern getrennt.</p><button class="txtbtn" data-import>Eigene Daten laden</button></div>
-    <div class="card ready" id="ready"></div>
-    <div class="card lastw" id="lastw"></div>
-    <div class="card" id="week"></div>
+    <div class="ready" id="ready"></div>
     <div class="card wx" id="wx"></div>
-    <div class="card route" id="route"></div>
-    <div class="stats" id="stats"></div>
+    <div class="tiles"><div class="card tile route" id="route"></div><div class="card tile lastw" id="lastw"></div></div>
+    <div class="card" id="week"></div>
+    <div class="card stats" id="stats"></div>
+    <p class="note" id="wxsrc" style="margin:0 4px"></p>
   </section>
 
 <style>
@@ -174,18 +185,17 @@ body{background-color:var(--top);background-image:radial-gradient(100vw 46vh at 
 .wxh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
 .wxh h3{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
 .wxh .per{font-size:13px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wxnow{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:10px}
-.wxt{font-size:48px;font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
-.wxd{display:flex;flex-direction:column;font-size:15px;color:var(--ink2);line-height:1.35}.wxd b{color:var(--ink);font-weight:600}
-.hours{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;margin:14px -16px 0;padding:0 16px 4px;scrollbar-width:none}
+.card.wx{padding:6px 16px 14px;background:linear-gradient(165deg,color-mix(in srgb,#1f9bd1 20%,var(--pane)),var(--pane) 65%)!important}
+.wxt{font-size:32px;font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.wxd{display:flex;flex-direction:column;min-width:0;font-size:15px;color:var(--ink2);line-height:1.3}.wxd b{font-size:17px;color:var(--ink);font-weight:600}.wx .mh button{min-height:60px}
+.hours{position:relative;display:flex;overflow-x:auto;margin:4px -8px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .hours::-webkit-scrollbar{display:none}
-.hr{flex:none;width:52px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
-.hr b{color:var(--ink);font-size:15px;font-weight:600}
-.pp{display:block;position:relative;width:6px;height:26px;border-radius:3px;background:var(--fill);margin-top:4px;overflow:hidden}
-.pp i{position:absolute;left:0;right:0;bottom:0;background:#5e9fd8;border-radius:3px}
-.wxwin{display:flex;flex-direction:column;margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--fill);font-size:13px;color:var(--ink2)}
-.wxwin b{font-size:17px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-.tips{margin:12px 0 0;padding:0;list-style:none;font-size:15px}.tips li{padding:8px 0;border-top:.5px solid var(--line)}
+.hr{flex:0 0 14.2857%;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.hr b{color:var(--ink);font-size:17px;font-weight:600}.hr.win{background:color-mix(in srgb,#1f9bd1 26%,transparent);color:var(--ink)}.hr.win.a{border-radius:12px 0 0 12px}.hr.win.z{border-radius:0 12px 12px 0}
+.warn{display:flex;gap:8px;margin:10px 0 0;font-size:15px;font-weight:600}.warn::before{content:"!";flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--l2);color:#000;font-size:13px;font-weight:700}
+.wx .ex .why{margin-top:12px}
+.wxd span{font-weight:400}.mh .per{font-size:15px;font-weight:400;color:var(--ink2)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wkl{margin:0;font-size:17px;font-weight:600}
 .srch{width:100%;min-height:44px;border:0;background:none;color:var(--ink);font:inherit;font-size:17px;outline:none}
 .route .rhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 12px;margin-bottom:12px}
 .route h3{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
@@ -511,20 +521,20 @@ function readiness() {
   const hrvA = avg(series('hrv', 3)), hrvB = avg(series('hrv', 28, 3));
   if (hrvA != null && hrvB && has(series('hrv', 28, 3), 7)) { n++; const d = (hrvA - hrvB) / hrvB;
     if (d < -.1) score -= 2; else if (d > .05) score += 1;
-    why.push([`HRV ${d < -.1 ? 'unter' : d > .05 ? 'über' : 'in'} deinem Normalbereich`, `${fmt(hrvA)} ms · üblich ${fmt(hrvB)}`]); }
+    why.push([`HRV ${d < -.1 ? 'unter' : d > .05 ? 'über' : 'in'} deinem Normalbereich`, `${fmt(hrvA)} ms · üblich ${fmt(hrvB)}`, d < -.1 ? -2 : d > .05 ? 1 : 0, 'HRV', `${fmt(hrvA)} ms`, d < -.1 ? '↓' : d > .05 ? '↑' : '', 'HRV tiefer als üblich']); }
   const rA = avg(series('rhr', 3)), rB = avg(series('rhr', 28, 3));
   if (rA != null && rB && has(series('rhr', 28, 3), 7)) { n++; const d = rA - rB;
     if (d >= 3) score -= 2; else if (d <= -1) score += 1;
-    why.push([`Ruhepuls ${d >= 3 ? 'erhöht' : d <= -1 ? 'tiefer als üblich' : 'normal'}`, `${fmt(rA)} bpm · üblich ${fmt(rB)}`]); }
+    why.push([`Ruhepuls ${d >= 3 ? 'erhöht' : d <= -1 ? 'tiefer als üblich' : 'normal'}`, `${fmt(rA)} bpm · üblich ${fmt(rB)}`, d >= 3 ? -2 : d <= -1 ? 1 : 0, 'Ruhepuls', fmt(rA), d >= 3 ? '↑' : d <= -1 ? '↓' : '', 'Ruhepuls erhöht']); }
   const vital = n; // HRV oder Ruhepuls mit Vergleichswerten
   const sl = val(key(daysAgo(0)), 'sleep') ?? val(key(daysAgo(1)), 'sleep');
   if (sl != null) { n++; if (sl < 6) score -= 1; else if (sl >= 7.5) score += .5;
-    why.push([sl < 6 ? 'Kurze Nacht' : sl >= 7.5 ? 'Gut geschlafen' : 'Schlaf in Ordnung', `${fmtSleep(sl)} h`]); }
+    why.push([sl < 6 ? 'Kurze Nacht' : sl >= 7.5 ? 'Gut geschlafen' : 'Schlaf in Ordnung', `${fmtSleep(sl)} h`, sl < 6 ? -1 : sl >= 7.5 ? 1 : 0, 'Schlaf', `${fmtSleep(sl)} h`, sl < 6 ? '↓' : '', 'Kurze Nacht']); }
   const a7 = sum(series('wmin', 7)), c28 = sum(series('wmin', 28)) / 4;
   if (c28 > 0 && known[0] <= key(daysAgo(27))) { n++; // erst mit vollen vier Wochen vergleichbar
     const ratio = a7 / c28;
     if (ratio > 1.3) score -= 1; else if (ratio < .8) score += .5;
-    why.push([`Belastung ${ratio > 1.3 ? 'deutlich über' : ratio < .8 ? 'unter' : 'in'} deinem Schnitt`, `${fmt(a7)} Min / 7 Tage`]); }
+    why.push([`Belastung ${ratio > 1.3 ? 'deutlich über' : ratio < .8 ? 'unter' : 'in'} deinem Schnitt`, `${fmt(a7)} Min / 7 Tage`, ratio > 1.3 ? -1 : ratio < .8 ? 1 : 0, 'Belastung', `${fmt(a7)} Min`, ratio > 1.3 ? '↑' : ratio < .8 ? '↓' : '', 'Viel trainiert']); }
   if (!vital) return {lvl:0, title:'Noch zu wenig Daten', text:'Für eine Empfehlung braucht es aktuelle Werte zu HRV oder Ruhepuls und mindestens eine Woche zum Vergleich. Importiere sie unter «Daten».', why};
   if (score <= -3) return {lvl:1, title:'Erholen', text:'Heute Ruhetag oder ein lockerer Spaziergang. Dein Körper zeigt mehrere Belastungszeichen.', why};
   if (score < 0) return {lvl:2, title:'Locker trainieren', text:'30 bis 45 Minuten ruhiges Grundlagentraining, du solltest dich dabei gut unterhalten können. Keine Intervalle.', why};
@@ -533,15 +543,28 @@ function readiness() {
 }
 
 /* ---------- Heute ---------- */
+/* Aufgeklappte Karten auf «Heute», nur für diese Sitzung */
+const opn = new Set(), exp = id => `data-more="${id}" aria-expanded="${opn.has(id)}"`, ex = (id, html) => opn.has(id) ? `<div class="ex">${html}</div>` : '';
+document.addEventListener('click', e => { const b = e.target.closest('[data-more]'); if (b) { const m = b.dataset.more; opn.has(m) ? opn.delete(m) : opn.add(m); renderAll(); } });
+/* Anzeige der Empfehlung: vier Stufen auf einem Bogen, Punkt auf der aktuellen */
+function gauge(l) {
+  const P = (a, r = 118) => { const x = a * Math.PI / 180; return `${(150 + r * Math.cos(x)).toFixed(1)} ${(138 + r * Math.sin(x)).toFixed(1)}`; }, A = 155, W = 57.5, G = 6.5;
+  return `<svg viewBox="0 0 300 202" aria-hidden="true"><g fill="none" stroke-width="18" stroke-linecap="round">${[0, 1, 2, 3].map(i => `<path d="M${P(A + i * W + G)}A118 118 0 0 1 ${P(A + (i + 1) * W - G)}" stroke="var(--l${i + 1})" stroke-opacity="${i < l ? 1 : .24}"/>`).join('')}</g>
+    <circle cx="${P(A + (l - .5) * W).split(' ')[0]}" cy="${P(A + (l - .5) * W).split(' ')[1]}" r="13" fill="#fff" stroke="light-dark(#3a3a3c,#0b0b12)" stroke-width="5"/></svg>`;
+}
+const LV = {1:['Erholen', 'Ruhetag oder Spaziergang'], 2:['Locker', '30 bis 45 Minuten'], 3:['Normal', 'Dein geplantes Training passt'], 4:['Bereit', 'Intervalle oder länger']};
 const smp = () => data.sample ? '<span class="smp">Beispiel</span>' : '';
 function renderToday() {
   $('#today').textContent = new Date().toLocaleDateString('de-CH', {weekday:'long', day:'numeric', month:'long'});
   const r = readiness();
   $('#ready').dataset.l = r.lvl;
-  $('#ready').innerHTML = `<div class="lvl"><span class="dots" aria-hidden="true">${[1,2,3,4].map(i => `<i class="${i <= r.lvl ? 'on' : ''}"></i>`).join('')}</span>Empfehlung${smp()}</div>
-    <h2>${r.title}</h2><p>${r.text}</p>
-    ${r.why.length ? `<ul class="why">${r.why.map(w => `<li><span>${w[0]}</span><span>${w[1]}</span></li>`).join('')}</ul>` : ''}
-    <p class="note">Hinweis, keine medizinische Beratung. Hör auf deinen Körper.</p>`;
+  const full = `<h3>${r.title}</h3><p>${r.text}</p>${r.why.length ? `<ul class="why">${r.why.map(w => `<li><span>${w[0]}</span><span>${w[1]}</span></li>`).join('')}</ul>` : ''}<p class="note">Hinweis, keine medizinische Beratung. Hör auf deinen Körper.</p>`;
+  if (!r.lvl) $('#ready').innerHTML = `<div class="card sig" style="padding:16px"><div class="ex">${full}</div></div>`;
+  else {
+    const bad = r.why.filter(w => w[2] < 0).sort((a, b) => a[2] - b[2])[0], reason = bad ? bad[6] : r.lvl === 4 ? 'Gut erholt' : 'Alles im Rahmen';
+    $('#ready').innerHTML = `<div class="gauge">${gauge(r.lvl)}<div class="gt"><h2>${LV[r.lvl][0]}</h2><p>${LV[r.lvl][1]}</p><p class="gw">${reason}</p>${smp()}</div></div>
+      <div class="card sig"><div class="mh"><button ${exp('why')}><span class="sr">Gründe für die Empfehlung</span><span class="sigs">${r.why.map(w => `<span><i style="background:var(--l${w[2] <= -2 ? 1 : w[2] < 0 ? 2 : w[2] > 0 ? 4 : 3})"></i>${w[3]}${w[5] ? ' ' + w[5] : ''}<b>${w[4]}</b></span>`).join('')}</span></button></div>${ex('why', full)}</div>`;
+  }
   const last = m => { for (let i = 0; i < (M[m].rare ? 60 : 3); i++) { const v = val(key(daysAgo(i)), m); if (v != null && !(m === 'wmin' && !v)) return [v, i]; } return [null, 0]; };
   const when = i => ['heute', 'gestern', 'vorgestern'][i] || nice(key(daysAgo(i)));
   const items = cfg.order.filter(m => cfg.on[m] && (BASIC.includes(m) || known(m))).map(m => {
@@ -549,7 +572,7 @@ function renderToday() {
     if (v == null && !BASIC.includes(m)) return '';
     const shown = m === 'sleep' ? fmtSleep(v) : fmt(v, M[m].dec && v != null && m !== 'sleep' ? M[m].dec : 0);
     return `<div class="stat" style="--c:${M[m].c}"><div class="k"><span class="dot" style="background:${M[m].c}"></span>${M[m].n}</div>
-      <div class="v">${shown}<small>${M[m].u}</small></div><div class="d">${i < 0 ? 'letzte 7 Tage' : v == null ? 'keine Daten' : when(i)}</div></div>`;
+      <div class="v">${shown}<small>${M[m].u}</small></div><div class="d">${i < 0 ? '7 Tage' : v == null ? 'keine Daten' : when(i)}</div></div>`;
   });
   $('#stats').innerHTML = items.join('');
   renderLast(); renderWeek(r.lvl); noteLast();
@@ -557,7 +580,7 @@ function renderToday() {
   const cw = store.get('fk-wx', null), loc = wxLoc();
   if (!loc) renderWx({none:true});
   else if (cw && cw.lat === loc.lat && cw.lon === loc.lon) renderWx(cw);
-  else $('#wx').innerHTML = '<div class="wxh"><h3>Wetter</h3></div><p class="muted">Wetter wird geladen …</p>';
+  else $('#wx').innerHTML = '<div class="wxh" style="padding-top:10px"><h3>Wetter</h3></div><p class="muted">Wetter wird geladen …</p>';
   refreshWx();
 }
 
@@ -1075,10 +1098,12 @@ function drawMap(el, r) {
 let altIdx = 0;
 function renderRouteCard(lvl) {
   const s = cfg.sport || 'run', el = $('#route');
-  const head = `<div class="rhead"><h3>Route für heute</h3><div class="seg seg2" id="sportSeg" role="group" aria-label="Sportart">${['run','bike'].map(k => `<button data-s="${k}" aria-pressed="${k === s}">${SP[k].n}</button>`).join('')}</div></div>`;
+  const open = opn.has('route'); el.classList.toggle('open', open);
+  const head = `<h3 class="mh"><button ${exp('route')}><span class="tt">Route für heute</span></button></h3><div class="seg seg2" id="sportSeg" style="width:100%;margin:4px 0 12px" role="group" aria-label="Sportart">${['run','bike'].map(k => `<button data-s="${k}" aria-pressed="${k === s}">${SP[k].n}</button>`).join('')}</div>`;
   const sg = suggest(s, lvl || 3);
-  if (sg.none) { el.innerHTML = head + `<p class="muted">${sg.none}</p>`; return; }
+  if (sg.none) { el.innerHTML = open ? head + `<p class="muted">${sg.none}</p>` : `<button class="tb" ${exp('route')}><span class="ttl">Route für heute</span><span class="ts">Keine passende Route. Antippen für mehr.</span></button>`; return; }
   const pick = sg.list[altIdx % sg.list.length], r = pick.r;
+  if (!open) { el.innerHTML = `<button class="tb" ${exp('route')}><span class="sr">Route für heute</span><span class="ol">${outline(r, true)}</span><span><span class="ttl rname" style="margin:0">${esc(r.name)}</span><span class="ts">${fmt(r.km, 1)} km · ${fmt(pick.m)} Min</span></span></button>`; return; }
   const why = sg.walk ? 'Heute kein Training. Falls du trotzdem raus willst: ein kurzer, flacher Spaziergang.'
     : !pick.fits ? 'Keine Route passt genau, das ist die nächstliegende.'
     : lvl === 2 ? 'Kurz und eher flach, passt zu «Locker trainieren».'
@@ -1090,7 +1115,6 @@ function renderRouteCard(lvl) {
     ${profile(r)}
     <p class="muted">${why} ${r.dates.length ? `${r.dates.length}× ${SP[r.sport].v}, zuletzt ${niceISO(r.dates[r.dates.length - 1])}.` : 'Geplante Tour, noch nie absolviert.'}</p>
     ${sg.list.length > 1 ? '<button class="txtbtn" id="altRoute">Andere Route vorschlagen</button>' : ''}
-    <p class="muted" id="wxHint"></p>
     ${r.sample ? '<p class="note">Beispielroute.</p>' : ''}`;
   drawMap($('#mapToday'), r);
 }
@@ -1219,21 +1243,19 @@ function wxAnalyse(w) {
 }
 function renderWx(w) {
   const el = $('#wx'); if (!el) return;
-  const loc = wxLoc();
+  const loc = wxLoc(); $('#wxsrc').textContent = '';
   if (!w || w.none) { el.innerHTML = `<div class="wxh"><h3>Wetter</h3></div><p class="muted">Lege unter «Daten» einen Ort fest, dann zeigt Formkurve hier das Tageswetter.</p><button class="txtbtn" data-goto="daten">Ort festlegen</button>`; return; }
   if (w.error) { el.innerHTML = `<div class="wxh"><h3>Wetter</h3><span class="per">${esc(loc.name)}</span></div><p class="muted">Wetter gerade nicht erreichbar. Prüfe die Internetverbindung.</p><button class="txtbtn" id="wxRetry">Erneut laden</button>`; return; }
   const d = w.d, c = d.current, h = d.hourly, a = wxAnalyse(w), [txt] = wdesc(c.weather_code);
-  const hrs = Array.from({length:12}, (_, k) => a.i0 + k).filter(j => j < h.time.length);
+  const hrs = Array.from({length:12}, (_, k) => a.i0 + k).filter(j => j < h.time.length), H = j => +h.time[j].slice(11, 13), b = a.best ? a.best.i : -9;
   const t = Date.parse(w.t) || w.t, stand = new Date(t).toLocaleTimeString('de-CH', {hour:'2-digit', minute:'2-digit'});
-  const win = a.best ? `${+h.time[a.best.i].slice(11, 13)}–${+h.time[a.best.i].slice(11, 13) + 2} Uhr · ${fmt(h.temperature_2m[a.best.i])}° · ${fmt(Math.max(h.precipitation_probability[a.best.i] ?? 0, h.precipitation_probability[a.best.i + 1] ?? 0))} % Regen` : null;
-  el.innerHTML = `<div class="wxh"><h3>Wetter</h3><span class="per">${esc(loc.name)}</span></div>
-    <div class="wxnow">${wicon(c.weather_code, c.is_day, 60)}<div class="wxt">${fmt(c.temperature_2m)}°</div>
-      <div class="wxd"><b>${txt}</b><span>gefühlt ${fmt(c.apparent_temperature)}° · Wind ${fmt(c.wind_speed_10m)} km/h</span><span>${fmt(d.daily.temperature_2m_min[0])}° bis ${fmt(d.daily.temperature_2m_max[0])}° · Regen ${fmt(d.daily.precipitation_probability_max[0] ?? 0)} %</span></div></div>
-    <div class="hours" role="group" tabindex="0" aria-label="Nächste Stunden">${hrs.map(j => `<div class="hr"><span>${j === a.i0 ? 'Jetzt' : +h.time[j].slice(11, 13) + ' Uhr'}</span>${wicon(h.weather_code[j], h.is_day[j], 28)}<b>${fmt(h.temperature_2m[j])}°</b><i class="pp"><i style="height:${h.precipitation_probability[j] ?? 0}%"></i></i><small>${fmt(h.precipitation_probability[j] ?? 0)} %</small></div>`).join('')}</div>
-    ${win ? `<p class="wxwin"><span>Bestes Zeitfenster heute</span><b>${win}</b></p>` : '<p class="muted">Heute kein Zeitfenster mit Tageslicht mehr.</p>'}
-    ${a.tips.length ? `<ul class="tips">${a.tips.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
-    <p class="note">Wetterdaten: Open-Meteo (CC BY 4.0), Modell ${esc(w.model || 'Open-Meteo')}. Stand ${stand}${w.stale ? ', offline' : ''}.</p>`;
-  const hint = $('#wxHint'); if (hint) hint.textContent = a.tips[0] || (win && view === 'heute' ? `Wetter: bestes Zeitfenster ${win}.` : '');
+  const warn = a.tips.filter(x => !x.startsWith('Regen')), rain = a.tips.filter(x => x.startsWith('Regen'));
+  el.innerHTML = `<h3 class="mh"><button ${exp('wx')}>${wicon(c.weather_code, c.is_day, 44)}<span class="wxt">${fmt(c.temperature_2m)}°</span><span class="wxd"><b>${a.best ? `Am besten ${H(b)}–${H(b) + 2} Uhr` : 'Kein Tageslicht mehr'}</b><span>${txt}</span></span></button></h3>
+    <div class="hours" role="group" tabindex="0" aria-label="Nächste Stunden">${hrs.map(j => `<div class="hr${j === b ? ' win a' : j === b + 1 ? ' win z' : ''}"><span>${j === a.i0 ? 'Jetzt' : H(j)}</span>${wicon(h.weather_code[j], h.is_day[j], 30)}<b>${fmt(h.temperature_2m[j])}°</b></div>`).join('')}</div>
+    ${warn.map(x => `<p class="warn">${x}</p>`).join('')}
+    ${ex('wx', `<ul class="why"><li><span>Ort</span><span>${esc(loc.name)}</span></li><li><span>Gefühlt</span><span>${fmt(c.apparent_temperature)}°</span></li><li><span>Wind, Böen</span><span>${fmt(c.wind_speed_10m)}, ${fmt(c.wind_gusts_10m ?? 0)} km/h</span></li><li><span>Heute</span><span>${fmt(d.daily.temperature_2m_min[0])}° bis ${fmt(d.daily.temperature_2m_max[0])}°</span></li><li><span>Regenrisiko heute</span><span>${fmt(d.daily.precipitation_probability_max[0] ?? 0)} %</span></li>${a.best ? `<li><span>Bestes Zeitfenster</span><span>${fmt(h.temperature_2m[b])}° · ${fmt(Math.max(h.precipitation_probability[b] ?? 0, h.precipitation_probability[b + 1] ?? 0))} % Regen</span></li>` : ''}</ul>${rain.map(x => `<p class="muted">${x}</p>`).join('')}`)}`;
+  $('#wxsrc').textContent = `Wetterdaten: Open-Meteo (CC BY 4.0), Modell ${w.model || 'Open-Meteo'}. Stand ${stand}${w.stale ? ', offline' : ''}.`;
+  const box = el.querySelector('.hours'), z = box.querySelector('.win.z'); if (z && z.offsetLeft + z.offsetWidth > box.clientWidth) box.scrollLeft = z.offsetLeft + z.offsetWidth - box.clientWidth;
 }
 async function refreshWx(force) {
   const w = await loadWx(force);
@@ -1349,12 +1371,14 @@ const ICO = {
   mrl:'<path d="M3 9.5v5M6 7.5v9M18 7.5v9M21 9.5v5M6 12h12"/>', x:'<path d="M13 3L5.5 13.5H11l-1 7.5 7.5-10.5H12z"/>'};
 const sportIcon = w => `<span class="ico" aria-hidden="true" style="--c:${w.mrl ? 'var(--mrl)' : w.type === 'Ski' ? 'var(--ski)' : '#1583b5'}"><svg viewBox="0 0 24 24">${w.mrl ? ICO.mrl : ICO[w.type] || ICO.x}</svg></span>`;
 function renderLast() {
-  const ws = workouts(), w = [...ws].reverse().find(real) || ws[ws.length - 1], el = $('#lastw');
+  const ws = workouts(), w = [...ws].reverse().find(real) || ws[ws.length - 1], el = $('#lastw'), open = opn.has('last') && !!w;
+  el.classList.toggle('open', open); el.style.setProperty('--c', w?.mrl ? 'var(--mrl)' : w?.type === 'Ski' ? 'var(--ski)' : '#1f9bd1');
   if (!w) { const k = dayKeys().filter(k => val(k, 'wmin') > 0).pop();
-    el.innerHTML = `<div class="wxh"><h3>Letztes Training</h3></div><p class="muted">${k ? `Am ${nice(k)} ${fmt(val(k, 'wmin'))} Min. Details und Bewertung gibt es nach dem nächsten Import.` : 'Noch kein Training erfasst.'}</p><button class="txtbtn" data-goto="daten">Daten verbinden</button>`; return; }
-  const r = rate(w);
-  el.innerHTML = `<div class="wxh"><h3>Letztes Training${smp()}</h3><span class="per">${wday(w.t)}${data.sample ? '' : ', ' + new Date(w.t).toLocaleTimeString('de-CH', {hour:'2-digit', minute:'2-digit'})}</span></div>
-    <div class="lhead">${sportIcon(w)}<div><p class="pt">${esc(wname(w))}</p><p class="verd"><b>${r.title}</b></p></div></div><p style="margin:10px 0 12px">${r.text}</p>
+    el.innerHTML = `<button class="tb" data-goto="daten"><span class="ttl">Letztes Training</span><span class="ts">${k ? `${nice(k)} ${fmt(val(k, 'wmin'))} Min. Details nach dem nächsten Import.` : 'Noch kein Training erfasst.'}</span></button>`; return; }
+  const r = rate(w), day = wday(w.t);
+  if (!open) { el.innerHTML = `<button class="tb" ${exp('last')}><span class="top">${sportIcon(w)}${smp()}</span><span><span class="ttl">${esc(wname(w))}</span><span class="ts">${day.replace(/^\S+, /, '')} · ${fmt(w.min)} Min</span><span class="tv">${r.title}</span></span></button>`; return; }
+  el.innerHTML = `<h3 class="mh"><button ${exp('last')}><span class="tt">Letztes Training</span>${smp()}</button></h3>
+    <div class="lhead">${sportIcon(w)}<div><p class="pt">${esc(wname(w))}</p><p class="verd"><b>${r.title}</b></p></div></div><p class="muted" style="margin:10px 0 2px">${day}${data.sample ? '' : ', ' + new Date(w.t).toLocaleTimeString('de-CH', {hour:'2-digit', minute:'2-digit'})}</p><p style="margin:0 0 12px">${r.text}</p>
     <ul class="why">${r.rows.map(x => `<li><span>${x[0]}</span><span>${x[1]}</span></li>`).join('')}</ul>`;
 }
 function weekend() { const wd = (new Date().getDay() + 6) % 7, fri = key(daysAgo(wd - 4)); return {wd, done:wd >= 4 && workouts().some(w => real(w) && !w.mrl && key(new Date(w.t)) >= fri)}; }
@@ -1369,10 +1393,10 @@ function renderWeek(lvl) {
   else if (wd >= 4) { t = 'Wochenendtraining erledigt'; x = wd < 6 ? 'Ein zweites lockeres Training ist ein Bonus.' : 'Gute Woche.'; }
   else if (wd === 0) { t = 'Heute ist MRL-Training'; x = 'Montag 20:30 bis 22:00. Ausfälle stehen auf mr-loehningen.ch.'; }
   else { t = cells[0].c === 'mrl' ? 'MRL-Training erledigt' : 'Nächstes Training am Wochenende'; x = 'Dein eigenes Training ist für Freitag, Samstag oder Sonntag vorgesehen.'; }
-  $('#week').innerHTML = `<div class="wxh"><h3>Diese Woche${smp()}</h3><span class="per">${fmt(total)} Min</span></div>
+  $('#week').innerHTML = `<h3 class="mh" style="margin-top:-8px"><button ${exp('week')}><span class="tt">Diese Woche</span>${smp()}<span class="per">${fmt(total)} Min</span></button></h3>
     <ul class="week">${cells.map(c => `<li class="${c.c}${c.i === wd ? ' now' : ''}" aria-label="${DOW[(c.i + 1) % 7]}: ${c.min ? fmt(c.min) + ' Minuten' + (c.c === 'mrl' ? ', MRL-Training' : c.ski ? ', Skifahren' : '') : 'kein Training'}">${c.n}<b>${c.min >= 1 ? fmt(c.min) : ''}</b></li>`).join('')}</ul>
-    <p class="leg"><span><i class="sq" style="background:#0f6f99"></i>eigenes Training</span><span><i class="sq" style="background:var(--mrl)"></i>MRL</span>${cells.some(c => c.ski) ? '<span><i class="sq" style="background:var(--ski)"></i>Ski</span>' : ''}</p>
-    <p class="verd" style="margin-bottom:0"><b>${t}</b>${x}</p>${old && !data.sample ? `<p class="note">Stand der Daten: ${nice(last).replace(/\.$/, '')}.</p>` : ''}`;
+    <p class="wkl">${t}</p>
+    ${ex('week', `<p class="muted" style="margin-top:4px">${x}</p><p class="leg"><span><i class="sq" style="background:#0f6f99"></i>eigenes Training</span><span><i class="sq" style="background:var(--mrl)"></i>MRL</span>${cells.some(c => c.ski) ? '<span><i class="sq" style="background:var(--ski)"></i>Ski</span>' : ''}</p>${old && !data.sample ? `<p class="note">Stand der Daten: ${nice(last).replace(/\.$/, '')}.</p>` : ''}`)}`;
 }
 
 /* Der Service Worker kennt die App-Daten nicht. Hier erfährt er nur das Datum des letzten eigenen Trainings, auf dem Gerät. */
@@ -1680,7 +1704,7 @@ function focusSel() {
   const a = document.activeElement; if (!a || a === document.body) return null;
   if (a.name && a.closest('#pcfg')) return `#pcfg [name="${a.name}"]`;
   if (a.id) return '#' + CSS.escape(a.id);
-  const at = ['data-tm', 'data-range', 'data-id', 'data-del', 'data-s', 'data-goto'].find(n => a.hasAttribute(n)); if (!at) return null;
+  const at = ['data-tm', 'data-range', 'data-id', 'data-del', 'data-s', 'data-goto', 'data-more'].find(n => a.hasAttribute(n)); if (!at) return null;
   return `#v-${view} [${at}="${CSS.escape(a.getAttribute(at))}"]`;
 }
 function keepFocus(run) { const q = focusSel(); run(); if (q && !document.activeElement?.matches(q)) $(q)?.focus({preventScroll:true}); }

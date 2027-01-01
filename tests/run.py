@@ -88,6 +88,11 @@ def wx_json():
                    'precipitation_probability': pp, 'weather_code': [61 if p > 50 else 2 for p in pp], 'wind_gusts_10m': [25] * 48, 'is_day': [1 if 8 <= i % 24 <= 16 else 0 for i in range(48)]},
         'daily': {'temperature_2m_max': [8, 9], 'temperature_2m_min': [1, 2], 'precipitation_sum': [3, 0], 'precipitation_probability_max': [75, 20],
                   'sunrise': [base.strftime('%Y-%m-%dT07:55')] * 2, 'sunset': [base.strftime('%Y-%m-%dT23:30')] * 2}})
+def mehr(pg, sel):
+    """Karte auf «Heute» aufklappen und den ganzen Text lesen."""
+    b = pg.locator(f"{sel} [data-more][aria-expanded=false]")
+    if b.count(): b.first.click(); pg.wait_for_timeout(250)
+    return pg.inner_text(sel)
 WX = {'calls': []}
 
 # ---------- Server und Netz ----------
@@ -173,17 +178,20 @@ with sync_playwright() as p:
     pg.screenshot(path=os.path.join(OUT, '3-heute-import.png'), full_page=True)
     # Wetter
     pg.wait_for_timeout(500)
-    wx = pg.inner_text('#wx')
+    wx = mehr(pg, '#wx')
     check('3°' in wx and 'Leichter Regen' in wx, 'Wetterkarte zeigt aktuelle Temperatur und Wetterlage')
     check('Bestes Zeitfenster' in wx, 'bestes Trainingsfenster berechnet')
     check('Regen in den nächsten Stunden' in wx, 'Regenhinweis bei hoher Regenwahrscheinlichkeit')
     check(any('meteoswiss_icon_seamless' in c for c in WX['calls']), 'MeteoSchweiz-Modell angefragt')
+    check(pg.locator('#wx .hr.win').count() == 2 and 'Open-Meteo (CC BY 4.0)' in pg.inner_text('#wxsrc'), 'bestes Zeitfenster im Stundenband markiert, Quelle genannt')
+    pg.click('#wx [data-more]'); pg.wait_for_timeout(200); check('Gefühlt' not in pg.inner_text('#wx') and len(pg.inner_text('#wx')) < 190, 'Wetterkarte zugeklappt kurz')
+    pg.click('#route [data-more]'); pg.wait_for_timeout(600); check(pg.locator('#mapToday').is_visible() and pg.locator('#sportSeg button').count() == 2, 'Route klappt mit Karte und Sportwahl auf'); pg.click('#route [data-more]'); pg.wait_for_timeout(200)
     pg.click('.tab[data-v=daten]'); pg.wait_for_timeout(300)
     pg.fill('#wxQ', 'Schaff'); pg.wait_for_timeout(900); pg.click('[data-geo="0"]'); pg.wait_for_timeout(300)
     loc = pg.evaluate("JSON.parse(localStorage.getItem('fk-cfg')).loc")
     check(loc and loc['name'] == 'Schaffhausen', f'Ortssuche setzt Wetter-Ort ({loc})')
     pg.click('.tab[data-v=heute]'); pg.wait_for_timeout(900)
-    check('Schaffhausen' in pg.inner_text('#wx'), 'Wetterkarte nutzt neuen Ort')
+    check('Schaffhausen' in mehr(pg, '#wx'), 'Wetterkarte nutzt neuen Ort')
     pg.screenshot(path=os.path.join(OUT, '4-heute-wetter.png'), full_page=True)
     # Form
     pg.click('.tab[data-v=form]'); pg.wait_for_timeout(500); f = pg.inner_text('#v-form')
@@ -233,11 +241,11 @@ with sync_playwright() as p:
     r = shortcut({D(9): {'rhr': 50}}, [f'Training;;;{D(1)}T07:00:00{Z};{D(1)}T07:40:00{Z};Garmin', f'Training;;;{D(1)}T07:01:00{Z};{D(1)}T07:41:00{Z};Watch', f'Training;;;{D(1)}T18:00:00{Z};{D(1)}T18:30:00{Z};Watch'])
     check(r[D(1)]['wmin'] == 70, f'gleiches Training aus zwei Quellen nur einmal ({r[D(1)]["wmin"]} Min)')
     full = {'sleep': 7, 'rhr': 50, 'hrv': 50, 'wmin': 40}
-    txt = boot({D(i): full for i in range(1, 8)}).inner_text('#ready'); check('Noch zu wenig Daten' in txt, 'eine Woche Daten: noch keine Empfehlung (zu wenig Vergleichswerte)')
-    txt = boot({D(i): full for i in range(1, 15)}).inner_text('#ready'); check('Normal trainieren' in txt and 'Belastung' not in txt, 'zwei Wochen Daten: Empfehlung ohne Belastungsvergleich')
-    txt = boot({D(i): full for i in range(1, 40)}).inner_text('#ready'); check('Normal trainieren' in txt and 'Belastung in deinem Schnitt' in txt, 'vier Wochen Daten: Empfehlung mit Belastung')
+    txt = mehr(boot({D(i): full for i in range(1, 8)}), '#ready'); check('Noch zu wenig Daten' in txt, 'eine Woche Daten: noch keine Empfehlung (zu wenig Vergleichswerte)')
+    txt = mehr(boot({D(i): full for i in range(1, 15)}), '#ready'); check('Normal trainieren' in txt and 'Belastung' not in txt, 'zwei Wochen Daten: Empfehlung ohne Belastungsvergleich')
+    txt = mehr(boot({D(i): full for i in range(1, 40)}), '#ready'); check('Normal trainieren' in txt and 'Belastung in deinem Schnitt' in txt, 'vier Wochen Daten: Empfehlung mit Belastung')
     check(pg.locator('.smp').count() == 0 and pg.locator('.smpn:not([hidden])').count() == 0, 'mit eigenen Daten kein Beispiel-Hinweis')
-    txt = boot({D(i): full for i in range(10, 60)}).inner_text('#ready'); check('Daten nicht aktuell' in txt, 'veraltete Daten: keine Empfehlung')
+    txt = mehr(boot({D(i): full for i in range(10, 60)}), '#ready'); check('Daten nicht aktuell' in txt, 'veraltete Daten: keine Empfehlung')
     pg = boot({D(1): {**full, 'sleep': 6.995}}); check('7:00' in pg.inner_text('#stats'), 'Schlafdauer rundet auf 7:00 statt 6:60')
     pg = boot({D(1): full}, v=2); pg.click('.tab[data-v=daten]'); check(pg.is_visible('#fixNote'), 'Hinweis auf neuen Import bei alten Daten')
     pg.click('#loadSample'); pg.wait_for_timeout(200); check(not get(pg, 'fk-data')['sample'], 'Beispieldaten ersetzen eigene Daten nicht beim ersten Tipp')
@@ -275,12 +283,12 @@ with sync_playwright() as p:
     # Letztes Training, Bewertung, Woche (Donnerstag, 10.12.2026)
     ms = lambda n, h, m=0: int((NOW - dt.timedelta(days=n)).replace(hour=h, minute=m, tzinfo=dt.timezone(dt.timedelta(hours=1))).timestamp() * 1000)
     runs = [{'t': ms(7 * i + 1, 18), 'min': 50, 'type': 'Laufen', 'km': 9, 'hr': 150} for i in range(1, 7)]
-    pg = boot({D(i): full for i in range(0, 60)}, w=runs + [{'t': ms(1, 18), 'min': 47, 'type': 'Laufen', 'km': 9, 'hr': 148}]); t = pg.inner_text('#lastw')
+    pg = boot({D(i): full for i in range(0, 60)}, w=runs + [{'t': ms(1, 18), 'min': 47, 'type': 'Laufen', 'km': 9, 'hr': 148}]); t = mehr(pg, '#lastw')
     check('Starkes Training' in t and 'gestern' in t and '5:13 /km · üblich 5:33' in t and '148 bpm · üblich 150' in t, 'letztes Training bewertet')
-    pg = boot({D(i): full for i in range(0, 60)}, w=runs + [{'t': ms(1, 18), 'min': 51, 'type': 'Laufen', 'km': 9, 'hr': 160}]); check('Anstrengender als üblich' in pg.inner_text('#lastw'), 'höherer Puls wird erkannt')
-    pg = boot({D(9): full}, w=[{'t': ms(3, 20, 30), 'min': 88, 'type': 'Cardio'}]); check('MRL-Training' in pg.inner_text('#lastw') and 'mindestens drei ähnliche' in pg.inner_text('#lastw') and pg.locator('.week .mrl').count() == 1, 'MRL-Training am Montagabend erkannt')
+    pg = boot({D(i): full for i in range(0, 60)}, w=runs + [{'t': ms(1, 18), 'min': 51, 'type': 'Laufen', 'km': 9, 'hr': 160}]); check('Anstrengender als üblich' in mehr(pg, '#lastw'), 'höherer Puls wird erkannt')
+    pg = boot({D(9): full}, w=[{'t': ms(3, 20, 30), 'min': 88, 'type': 'Cardio'}]); check('MRL-Training' in mehr(pg, '#lastw') and 'mindestens drei ähnliche' in mehr(pg, '#lastw') and pg.locator('.week .mrl').count() == 1, 'MRL-Training am Montagabend erkannt')
     def onday(day, w=[]):
-        pg = boot({D(1): full}, w=w); pg.clock.set_fixed_time(dt.datetime(2026, 12, day, 10, tzinfo=dt.timezone(dt.timedelta(hours=1)))); pg.reload(); pg.wait_for_timeout(300); return pg.inner_text('#week')
+        pg = boot({D(1): full}, w=w); pg.clock.set_fixed_time(dt.datetime(2026, 12, day, 10, tzinfo=dt.timezone(dt.timedelta(hours=1)))); pg.reload(); pg.wait_for_timeout(300); return mehr(pg, '#week')
     check('Zeit für dein Training' in onday(11), 'Freitag: Aufforderung'); check('Wochenendtraining' in onday(12), 'Samstag: Aufforderung'); check('letzte Gelegenheit' in onday(13), 'Sonntag: Aufforderung')
     check('erledigt' in onday(12, [{'t': ms(-1, 17), 'min': 40, 'type': 'Laufen'}]), 'nach Training am Freitag keine Aufforderung mehr')
     # Ski- und Velofahrten, die als Lauf gespeichert sind; doppelte Zeiten; Datumsfeld
@@ -296,11 +304,11 @@ with sync_playwright() as p:
     # Skifahren separat
     sk = lambda n, hm: {'t': ms(n, 10), 'min': 240, 'type': 'Ski', 'km': 40, 'hm': hm}
     pg = boot({**{D(i): {**full, 'wmin': 0} for i in range(0, 60)}, D(1): {**full, 'wmin': 280}}, w=[sk(1, 5000), sk(2, 4000), {'t': ms(1, 18), 'min': 40, 'type': 'Laufen', 'km': 7}])
-    t = pg.inner_text('#lastw'); check('Laufen' in t, 'neuestes Training zuerst'); check(pg.locator('.week .ski').count() == 2 and '280' in pg.inner_text('#week') and '520 Min' in pg.inner_text('#week'), 'Skitage zählen in der Woche')
+    t = mehr(pg, '#lastw'); check('Laufen' in t, 'neuestes Training zuerst'); check(pg.locator('.week .ski').count() == 2 and '280' in mehr(pg, '#week') and '520 Min' in mehr(pg, '#week'), 'Skitage zählen in der Woche')
     pg.click('.tab[data-v=form]'); pg.wait_for_timeout(300); t = pg.inner_text('#ski'); check('2 Skitage' in t and "9’000" in t.replace("'", '’') and '8:00 h' in t and pg.locator('#kp path').count() == 2, 'Skikarte mit Saisonwerten')
     pg.locator('#wp').focus(); pg.keyboard.press('ArrowLeft'); check(': 520 Min' in pg.inner_text('#wp-t') and 'Ski 480' in pg.inner_text('#wp-t'), 'Trainingswoche mit Skiminuten')
     check('erledigt' in onday(12, [sk(-1, 3000)]), 'nach Skitag keine Trainingsaufforderung')
-    pg = boot({D(1): full}, w=[sk(0, 3000)]); check('Skifahren' in pg.inner_text('#lastw') and 'Höhenmeter' in pg.inner_text('#lastw'), 'Skitag als letztes Training')
+    pg = boot({D(1): full}, w=[sk(0, 3000)]); check('Skifahren' in mehr(pg, '#lastw') and 'Höhenmeter' in mehr(pg, '#lastw'), 'Skitag als letztes Training')
     # Garmin direkt: verschlüsselte Datei
     import subprocess
     pg = boot({**{D(i): {'hrv': 90, 'steps': 1} for i in range(100, 120)}, D(3): {'steps': 12000, 'rhr': 55}}); pg.click('.tab[data-v=daten]'); check(not pg.is_visible('#gSync'), 'Abgleich erst nach der Einrichtung sichtbar'); pg.click('#gCode'); pg.wait_for_timeout(200); code = pg.input_value('#gCodeBox'); check(code.startswith('FK1.'), 'Einrichtungscode erstellt')
@@ -310,7 +318,7 @@ with sync_playwright() as p:
     pg.click('#gSync'); pg.wait_for_timeout(500); d = get(pg, 'fk-data'); x = d['gd'][D(0)]
     check('aktuell' in pg.inner_text('#gStatus') and x.get('bb') == 90 and x.get('steps') == 9500 and 'stress' not in x and 'kcal' not in x, f'Garmin-Daten entschlüsselt und geprüft ({x})')
     check(d['days'][D(3)] == {'steps': 12000, 'rhr': 55} and len(d['gw']) == 1 and d['gw'][0]['type'] == 'Laufen' and d['w'] == [], 'Garmin getrennt von Apple gespeichert')
-    pg.click('.tab[data-v=heute]'); pg.wait_for_timeout(300); st = pg.inner_text('#stats'); check('8.1 km' in pg.inner_text('#lastw') and 'Body Battery' not in st and '45\nms' in st.replace('ms', '\nms').replace('\n\n', '\n'), 'Garmin-Training und HRV, aber keine reinen Garmin-Werte auf «Heute»')
+    pg.click('.tab[data-v=heute]'); pg.wait_for_timeout(300); st = pg.inner_text('#stats'); check('8.1 km' in mehr(pg, '#lastw') and 'Body Battery' not in st and '45\nms' in st.replace('ms', '\nms').replace('\n\n', '\n'), 'Garmin-Training und HRV, aber keine reinen Garmin-Werte auf «Heute»')
     pg.click('.tab[data-v=daten]'); pg.set_input_files('#fShortcut', {'name': 'g.txt', 'mimeType': 'text/plain', 'buffer': f'Herzfrequenzvariabilität;62;ms;{D(0)}T03:00:00{Z};{D(0)}T03:01:00{Z};Watch\nSchritte;7000;count;{D(0)}T08:00:00{Z};{D(0)}T09:00:00{Z};Watch'.encode()}); pg.wait_for_timeout(300)
     def stat(pg, name): pg.click('.tab[data-v=heute]'); pg.wait_for_timeout(200); return next(x.inner_text().replace('\n', ' ') for x in pg.locator('.stat').all() if x.inner_text().startswith(name))
     check('62' in stat(pg, 'HRV') and "7" in stat(pg, 'Schritte') and '9' not in stat(pg, 'Schritte'), 'Apple-Werte haben Vorrang')
@@ -318,7 +326,7 @@ with sync_playwright() as p:
     # Bestehende, gemischte Daten werden getrennt
     old = {**{D(i): {'hrv': 60, 'rhr': 50} for i in range(8, 40)}, **{D(i): {'hrv': 40, 'rhr': 50, 'steps': 5, 'kcal': 0, 'wmin': 300, 'g': 1} for i in range(0, 8)}}
     pg2 = boot(old, v=3, w=[{'t': ms(2, 18), 'min': 45, 'type': 'Laufen', 'km': 8, 'g': 1}]); d2 = get(pg2, 'fk-data'); check(d2['v'] == 5 and 'hrv' not in json.dumps(d2['days'].get(D(0), {})) and d2['gd'][D(0)]['hrv'] == 40 and len(d2['gw']) == 1, 'gemischte Altdaten nach Quelle getrennt')
-    check('keine Daten' in stat(pg2, 'HRV') and 'unter deinem Normalbereich' not in pg2.inner_text('#ready'), 'HRV nie gemischt, auch nicht bei Altdaten')
+    check('keine Daten' in stat(pg2, 'HRV') and 'unter deinem Normalbereich' not in mehr(pg2, '#ready'), 'HRV nie gemischt, auch nicht bei Altdaten')
     pg2.click('.tab[data-v=daten]'); check(pg2.locator('[data-m=bb].sw:checked').count() == 0, 'reine Garmin-Werte standardmässig ausgeschaltet')
     # Reihenfolge Kurzbefehl, Garmin, Export: am Schluss gelten die Apple-Angaben
     tt = today - dt.timedelta(days=5)
