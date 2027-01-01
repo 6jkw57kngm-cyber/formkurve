@@ -114,6 +114,7 @@ def net(r):
     r.continue_()
 
 # Trainingsdetails im Health-Export
+get0 = lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('fk-routes'))")
 LAYOUT = """()=>{const v=e=>e.offsetParent!==null;const t=[...document.querySelectorAll('.tab')].map(e=>e.getBoundingClientRect());const n=document.querySelector('.tabs').getBoundingClientRect();
 const cs=t.map(x=>x.x+x.width/2);const gaps=cs.slice(1).map((c,i)=>c-cs[i]);
 return {gaps, mid:(cs[0]+cs[cs.length-1])/2-(n.x+n.width/2), fit:[...document.querySelectorAll('.tab')].every(e=>e.scrollWidth<=e.clientWidth),
@@ -163,6 +164,8 @@ with sync_playwright() as p:
     check(t.get('steps') == 1234 and t.get('sleep') == 5.5 and t.get('rhr') == 58, f'Kurzbefehl-Datei korrekt gelesen ({t})')
     pg.click('.tab[data-v=routen]'); pg.wait_for_timeout(300); pg.click('.rrow >> nth=0'); pg.wait_for_timeout(900)
     pg.screenshot(path=os.path.join(OUT, '2-routen.png'), full_page=True)
+    pg.evaluate("document.querySelector('[data-sp] button[data-s=bike]').dataset.s='<img src=x>'"); pg.click('[data-sp] button >> nth=1'); check(all(r['sport'] in ('run', 'bike', 'hike', 'ski') for r in get0(pg)), 'unbekannte Sportart aus dem DOM wird verworfen')
+    pg.click('[data-sp] button[data-s=hike]'); check(pg.locator('[data-sp] button[data-s=hike][aria-pressed=true]').count() == 1, 'Sportart einer Route änderbar')
     pg.click('.tab[data-v=heute]'); pg.wait_for_timeout(900)
     check(pg.locator('#route .rname').count() == 1 or 'keine Route' in pg.inner_text('#route'), 'Tagesroute oder Ruhetag-Hinweis angezeigt')
     pg.screenshot(path=os.path.join(OUT, '3-heute-import.png'), full_page=True)

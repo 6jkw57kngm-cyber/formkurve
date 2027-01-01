@@ -2,7 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tNmiXd+TquzV2jc1cDyTgFaTQsRTOllstYfDbtiRGvM=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rF3jVumnaW9LclADexSNkIa9tVRizeBSybTImU/fox4=' https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://wmts.geo.admin.ch https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com/6jkw57kngm-cyber/formkurve/garmin/daten.json https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Persönliches Fitness-Dashboard mit Trends, Formkurve und Tagesempfehlung.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -870,6 +870,8 @@ const SP = {
   hike:{n:'Wandern', v:'gewandert', eq:67, def:4.5, typ:90, easy:[30,60]},
   ski:{n:'Ski', v:'gefahren', eq:100, def:25, typ:180, easy:[60,120]}
 };
+/* Werte aus dem DOM nie direkt übernehmen: nur bekannte Sportarten und vorhandene Routen */
+const sportOf = el => Object.keys(SP).find(k => k === el.dataset.s);
 /* Kein Mensch läuft so: über 18 km/h (Höhenmeter eingerechnet) oder über 3 km mit mehr als 120 Hm pro km. Meist Ski- oder Velofahrten ohne Sportart in der Datei. */
 const fakeRun = (km, hm, h) => h > 0 && km > 0 && ((km + (hm || 0) / 100) / h > 18 || (km > 3 && (hm || 0) / km > 120));
 /* Viele Höhenmeter oder im Winter oberhalb von 1300 m: Ski, sonst Velo */
@@ -1057,7 +1059,7 @@ function renderRouteCard(lvl) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('#sportSeg button');
-  if (b) { cfg.sport = b.dataset.s; saveCfg(); altIdx = 0; renderAll(); return; }
+  if (b) { cfg.sport = sportOf(b) || 'run'; saveCfg(); altIdx = 0; renderAll(); return; }
   if (e.target.closest('#altRoute')) { altIdx++; renderAll(); }
 });
 
@@ -1070,20 +1072,20 @@ function renderRoutes() {
   const groups = ['run','bike','hike','ski'].map(s => [s, routes.filter(r => r.sport === s).sort((a, b) => (b.dates[b.dates.length - 1] || '').localeCompare(a.dates[a.dates.length - 1] || ''))]).filter(g => g[1].length);
   $('#rlist').innerHTML = groups.length ? groups.map(([s, list]) => `<p class="sec">${SP[s].n}</p><div class="group">${list.map(r => {
     const open = r.id === openId;
-    return `<button class="rrow" data-id="${r.id}" aria-expanded="${open}"><span class="mini">${outline(r, true)}</span>
+    return `<button class="rrow" data-id="${esc(r.id)}" aria-expanded="${open}"><span class="mini">${outline(r, true)}</span>
       <span><span class="n">${esc(r.name)}</span><span class="m">${fmt(r.km, 1)} km · ${fmt(r.hm)} Hm · ca. ${fmt(estMin(r))} Min</span></span>
-      <span class="c">${r.dates.length ? r.dates.length + '×' : 'geplant'}</span></button>` + (open ? `<div class="rdet" data-det="${r.id}">
+      <span class="c">${r.dates.length ? r.dates.length + '×' : 'geplant'}</span></button>` + (open ? `<div class="rdet" data-det="${esc(r.id)}">
       <div class="map"></div>${profile(r)}
       <p class="muted">${r.dates.length ? `${r.dates.length}× ${SP[r.sport].v}, zuletzt ${niceISO(r.dates[r.dates.length - 1])}` : 'Geplante Tour, noch nie absolviert'}${r.guess ? ' · Sportart geschätzt, bitte prüfen' : ''}</p>
       <p class="lbl">Sportart</p>
-      <div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))" role="group" aria-label="Sportart" data-sp="${r.id}">${['run','bike','hike','ski'].map(k => `<button data-s="${k}" aria-pressed="${k === r.sport}">${SP[k].n}</button>`).join('')}</div>
-      <button class="txtbtn bad" data-del="${r.id}">${delArm === r.id ? 'Nochmals tippen zum Löschen' : 'Route löschen'}</button></div>` : '');
+      <div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))" role="group" aria-label="Sportart" data-sp="${esc(r.id)}">${['run','bike','hike','ski'].map(k => `<button data-s="${k}" aria-pressed="${k === r.sport}">${SP[k].n}</button>`).join('')}</div>
+      <button class="txtbtn bad" data-del="${esc(r.id)}">${delArm === r.id ? 'Nochmals tippen zum Löschen' : 'Route löschen'}</button></div>` : '');
   }).join('')}</div>`).join('') : '<div class="card empty">Noch keine Routen. Importiere GPX-Dateien oder den Apple-Health-Export.</div>';
   if (openId) { const r = routes.find(x => x.id === openId); if (r) drawMap(document.querySelector(`[data-det="${openId}"] .map`), r); }
 }
 $('#rlist').addEventListener('click', e => {
   const sp = e.target.closest('[data-sp] button');
-  if (sp) { const r = routes.find(x => x.id === sp.closest('[data-sp]').dataset.sp); r.sport = sp.dataset.s; r.guess = false; r.ok = true; saveRoutes(); renderAll(); return; }
+  if (sp) { const r = routes.find(x => x.id === sp.closest('[data-sp]').dataset.sp); const k = sportOf(sp); if (!r || !k) return; r.sport = k; r.guess = false; r.ok = true; saveRoutes(); renderAll(); return; }
   const del = e.target.closest('[data-del]');
   if (del) {
     const id = del.dataset.del;
@@ -1091,7 +1093,7 @@ $('#rlist').addEventListener('click', e => {
     routes = routes.filter(x => x.id !== id); delArm = null; openId = null; saveRoutes(); rstatus('Route gelöscht.'); renderAll(); return;
   }
   const row = e.target.closest('.rrow');
-  if (row) { openId = openId === row.dataset.id ? null : row.dataset.id; delArm = null; renderAll(); }
+  if (row) { const r = routes.find(x => x.id === row.dataset.id); openId = !r || openId === r.id ? null : r.id; delArm = null; renderAll(); }
 });
 $('#fGpx').addEventListener('change', async e => {
   const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
@@ -1214,7 +1216,7 @@ function renderWxCfg() {
     <label class="row"><input id="wxQ" class="srch" placeholder="Ort suchen, z. B. Schaffhausen" enterkeyhint="search" autocomplete="off" aria-label="Ort suchen"></label>
     <div id="wxRes"></div>`;
 }
-let geoT = 0;
+let geoT = 0, geoRes = [];
 document.addEventListener('input', e => {
   if (e.target.id !== 'wxQ') return;
   clearTimeout(geoT); const q = e.target.value.trim();
@@ -1224,13 +1226,13 @@ document.addEventListener('input', e => {
       const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=de&format=json`);
       const res = (await r.json()).results || [];
       $('#wxRes').innerHTML = res.length ? res.map((p, i) => `<button class="row" data-geo="${i}"><span class="grow">${esc(p.name)}</span><span class="meta">${esc([p.admin1, p.country_code].filter(Boolean).join(', '))}</span></button>`).join('') : '<div class="row"><span class="grow meta">Kein Ort gefunden</span></div>';
-      $('#wxRes').dataset.res = JSON.stringify(res.map(p => ({name:p.name, lat:+(+p.latitude).toFixed(3), lon:+(+p.longitude).toFixed(3)})));
+      geoRes = res.map(p => ({name:String(p.name).slice(0, 80), lat:+(+p.latitude).toFixed(3), lon:+(+p.longitude).toFixed(3)}));
     } catch { $('#wxRes').innerHTML = '<div class="row"><span class="grow meta">Suche nicht erreichbar</span></div>'; }
   }, 350);
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-geo]');
-  if (b) { const res = JSON.parse($('#wxRes').dataset.res || '[]'); const p = res[+b.dataset.geo]; if (p) { cfg.loc = p; saveCfg(); status(`Wetter-Ort: ${p.name}.`); renderData(); } return; }
+  if (b) { const p = geoRes[+b.dataset.geo]; if (p) { cfg.loc = p; saveCfg(); status(`Wetter-Ort: ${p.name}.`); renderData(); } return; }
   if (e.target.closest('#wxGeo')) {
     if (!navigator.geolocation) { status('Standort ist in diesem Browser nicht verfügbar.'); return; }
     status('Standort wird ermittelt …');

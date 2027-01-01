@@ -54,8 +54,17 @@ jobs:
           config: |
             paths: [index.html, sw.js, sync]
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        id: analyse
         with:
           category: /language:javascript-typescript
+      - name: Bei Befunden fehlschlagen
+        env:
+          SARIF: ${{ steps.analyse.outputs.sarif-output }}
+        run: |
+          ls "$SARIF"/*.sarif
+          jq -r '.runs[].results[] | "Befund: \(.ruleId) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine)"' "$SARIF"/*.sarif | tee befunde.txt
+          echo "Anzahl: $(wc -l < befunde.txt)"
+          [ ! -s befunde.txt ]
   semgrep:
     name: Semgrep
     runs-on: ubuntu-latest
